@@ -460,10 +460,12 @@ public static EventHandlerEventSource SomeStaticEvent(WindowsRuntimeObjectRefere
 The static property `__IStaticsType` uses a **semi-cached** pattern (implemented by `WindowsRuntimeObjectReference.GetActivationFactory(ref ...)`):
 
 1. On first access: calls `WindowsRuntimeObjectReference.GetActivationFactory(...)` and stores the result in the backing field.
-2. On subsequent accesses: returns the cached value, as long as it can be used from the current COM context (free-threaded factories always can, context-aware ones are checked with `IsInCurrentContext`).
-3. If the context has changed (e.g., thread apartment transition): **re-fetches** the activation factory and **overwrites** the cached field.
+2. On subsequent accesses: returns the cached value, as long as it can be used from the current COM context (free-threaded factories always can, context-aware ones are checked with `IsInCurrentContext`) and it has not been marked as disconnected.
+3. If the context has changed (e.g., thread apartment transition), or if a previous call on the cached factory failed because its server is gone (e.g., an out-of-process server died, see below): **re-fetches** the activation factory and **overwrites** the cached field.
 
-This means the cached `WindowsRuntimeObjectReference` for the activation factory can be replaced at any time if there's a context switch.
+This means the cached `WindowsRuntimeObjectReference` for the activation factory can be replaced at any time if there's a context switch, or after its server died.
+
+A cached activation factory is marked as disconnected when a call on it (a static method or property, a static event registration, or an activation) fails with an `HRESULT` indicating that its server is definitely gone: `RPC_E_DISCONNECTED`, `RPC_E_SERVER_DIED`, `RPC_E_SERVER_DIED_DNE`, `RPC_S_SERVER_UNAVAILABLE`, or `RPC_S_CALL_FAILED_DNE`. `RPC_S_CALL_FAILED` is excluded, as the server might still be alive: flagging the activation factory in that case would leave static event handlers registered through it on the server (still firing), with no way to remove them (see below). If the server is gone, the next call on the dead proxy fails with `RPC_S_SERVER_UNAVAILABLE` and flags it, so this costs at most one extra failed call. The failing call still throws, and it is never retried (calls on statics might not be idempotent): only the next access uses a new activation factory. For static events, this means that a handler subscribed through the old (disconnected) activation factory can't be unsubscribed through the new one: that `remove` is a no-op, as the new activation factory is a different event source key (the handler can't be invoked anymore anyway, since its server is gone).
 
 ### Context Switches and the IsInCurrentContext Check
 

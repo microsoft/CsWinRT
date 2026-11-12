@@ -537,7 +537,7 @@ internal static class ClassFactory
         writer.WriteLine();
 
         // The cached activation factory (the property backing field) is managed by 'WindowsRuntimeObjectReference', which also takes
-        // care of resolving a new activation factory when the cached one can't be used (ie. when it is accessed from a different context).
+        // care of resolving a new activation factory when the cached one can't be used (ie. on a different context, or after its server died).
         if (iid is null)
         {
             writer.WriteLine($"""private static WindowsRuntimeObjectReference {objRefName} => WindowsRuntimeObjectReference.GetActivationFactory(ref field, "{runtimeClassFullName}");""");

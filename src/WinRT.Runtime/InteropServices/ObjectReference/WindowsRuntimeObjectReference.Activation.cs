@@ -40,8 +40,10 @@ public unsafe partial class WindowsRuntimeObjectReference
     /// <returns>A <see cref="WindowsRuntimeObjectReference"/> instance wrapping an instance of the activation factory for the specified Windows Runtime type.</returns>
     /// <remarks>
     /// <para>
-    /// The cached activation factory is reused as long as it can be used from the current context. In all other cases, a new activation
-    /// factory is resolved and stored in <paramref name="location"/>.
+    /// The cached activation factory is reused as long as it can be used from the current context, and as long as it has not been marked as
+    /// disconnected (ie. a previous call on it failed because its server is no longer available, eg. an out-of-process server that died). In
+    /// all other cases, a new activation factory is resolved and stored in <paramref name="location"/>. Note that calls are never retried: the
+    /// call that observes a disconnected server still fails, and only the following accesses will use a new activation factory.
     /// </para>
     /// <para>
     /// If multiple threads resolve a new activation factory concurrently, the last one to be stored wins (all resolved instances are valid).
@@ -54,12 +56,13 @@ public unsafe partial class WindowsRuntimeObjectReference
         string runtimeClassName,
         in Guid iid)
     {
-        // Fast path for free-threaded activation factories (ie. almost always). Context-aware activation factories always go through the
-        // slow path, which also checks whether they're in the current context. We intentionally don't check 'IsInCurrentContext' here: it
-        // calls into a virtual method, and the guarded devirtualization for it would inline a copy of that check for each context-aware
-        // type (plus the 'CoGetContextToken' call) into every getter, bloating binary size. The slot is read with a volatile operation,
-        // as it can be updated concurrently by other threads.
-        return Volatile.Read(ref location) is { IsFreeThreaded: true } activationFactory
+        // Fast path for free-threaded activation factories that are not disconnected (ie. almost always). Context-aware activation
+        // factories always go through the slow path, which also checks whether they're in the current context. We intentionally don't
+        // check 'IsInCurrentContext' here: it calls into a virtual method, and the guarded devirtualization for it would inline a copy
+        // of that check for each context-aware type (plus the 'CoGetContextToken' call) into every getter, bloating binary size.
+        // The slot is read with a volatile operation, as it can be updated concurrently by other threads. If there's no cached activation
+        // factory yet, or it's context-aware or disconnected, the slow path resolves a new one or reuses the context-aware one.
+        return Volatile.Read(ref location) is { IsFreeThreaded: true, IsDisconnected: false } activationFactory
             ? activationFactory
             : GetOrResolveActivationFactory(ref location, runtimeClassName, in iid);
     }
@@ -118,9 +121,9 @@ public unsafe partial class WindowsRuntimeObjectReference
         string runtimeClassName,
         in Guid iid)
     {
-        // The fast path only accepts free-threaded activation factories, so this is where cached context-aware ones are validated.
-        // They can be reused if they're in the current context. Without this check, they'd be resolved on every access.
-        if (Volatile.Read(ref location) is { IsInCurrentContext: true } cachedActivationFactory)
+        // The fast path above only accepts free-threaded activation factories, so this is where cached context-aware ones are validated.
+        // They can be reused if they're not disconnected and in the current context. Without this check, they'd be resolved on every access.
+        if (Volatile.Read(ref location) is { IsDisconnected: false, IsInCurrentContext: true } cachedActivationFactory)
         {
             return cachedActivationFactory;
         }
