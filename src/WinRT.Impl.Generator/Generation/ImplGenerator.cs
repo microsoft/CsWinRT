@@ -51,10 +51,13 @@ internal static partial class ImplGenerator
         typeof(AssemblyMetadataAttribute).FullName!,
         typeof(AssemblyCompanyAttribute).FullName!,
         typeof(AssemblyConfigurationAttribute).FullName!,
+        typeof(AssemblyCopyrightAttribute).FullName!,
+        typeof(AssemblyDescriptionAttribute).FullName!,
         typeof(AssemblyFileVersionAttribute).FullName!,
         typeof(AssemblyInformationalVersionAttribute).FullName!,
         typeof(AssemblyProductAttribute).FullName!,
         typeof(AssemblyTitleAttribute).FullName!,
+        typeof(AssemblyTrademarkAttribute).FullName!,
         typeof(TargetFrameworkAttribute).FullName!,
         typeof(SupportedOSPlatformAttribute).FullName!,
         typeof(NeutralResourcesLanguageAttribute).FullName!,
@@ -425,6 +428,8 @@ internal static partial class ImplGenerator
 
         try
         {
+            implModule.NativeResourceDirectory = VersionResourceWriter.Create(inputModule);
+
             // We can't just use 'implModule.Write(path)' here, as that gives us no chance to populate
             // the debug directory of the resulting .dll. Go through the PE image and the file builder
             // explicitly instead, which is exactly what 'Write' does anyway.
