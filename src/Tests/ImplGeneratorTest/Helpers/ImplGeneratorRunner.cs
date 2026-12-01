@@ -53,7 +53,8 @@ internal static class ImplGeneratorRunner
     /// <param name="strongName">Whether to have the generator strong name the forwarder.</param>
     /// <param name="referenceAssembly">Whether to emit a reference-only input assembly.</param>
     /// <param name="assemblyAttributes">Additional assembly attributes for the input.</param>
-    public static void Run(DebugInformationFormat? debugInformationFormat, Action<string, string> assert, bool strongName = false, bool referenceAssembly = false, string assemblyAttributes = "")
+    /// <param name="prepareInput">Optional input preparation after compilation and before running the generator.</param>
+    public static void Run(DebugInformationFormat? debugInformationFormat, Action<string, string> assert, bool strongName = false, bool referenceAssembly = false, string assemblyAttributes = "", Action<string>? prepareInput = null)
     {
         string toolPath = GetGeneratorPath();
         string temporaryDirectory = Directory.CreateTempSubdirectory("ImplGeneratorTest_").FullName;
@@ -66,6 +67,8 @@ internal static class ImplGeneratorRunner
                 strongName,
                 referenceAssembly: referenceAssembly,
                 assemblyAttributes: assemblyAttributes);
+            prepareInput?.Invoke(inputAssemblyPath);
+
             string forwarderDirectory = Directory.CreateDirectory(Path.Combine(temporaryDirectory, "forwarder")).FullName;
             string responseFilePath = Path.Combine(temporaryDirectory, "args.rsp");
 
@@ -103,8 +106,9 @@ internal static class ImplGeneratorRunner
     /// </remarks>
     /// <param name="referenceAssembly">Whether to emit a reference-only input assembly.</param>
     /// <param name="assemblyAttributes">Additional assembly attributes for the input.</param>
+    /// <param name="prepareInput">Optional input preparation after compilation and before running the generator.</param>
     /// <returns>The bytes of the forwarder produced by each of the two runs.</returns>
-    public static (byte[] First, byte[] Second) RunTwice(bool referenceAssembly = false, string assemblyAttributes = "")
+    public static (byte[] First, byte[] Second) RunTwice(bool referenceAssembly = false, string assemblyAttributes = "", Action<string>? prepareInput = null)
     {
         string toolPath = GetGeneratorPath();
         string temporaryDirectory = Directory.CreateTempSubdirectory("ImplGeneratorTest_").FullName;
@@ -116,6 +120,7 @@ internal static class ImplGeneratorRunner
                 debugInformationFormat: referenceAssembly ? null : DebugInformationFormat.Embedded,
                 referenceAssembly: referenceAssembly,
                 assemblyAttributes: assemblyAttributes);
+            prepareInput?.Invoke(inputAssemblyPath);
 
             byte[] Run(string name)
             {

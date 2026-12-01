@@ -17,7 +17,7 @@ namespace WindowsRuntime.ImplGenerator.Writers;
 internal static class VersionResourceWriter
 {
     /// <summary>
-    /// Creates a native version resource from the reference assembly metadata.
+    /// Preserves the reference assembly's native version resource, or creates one from its metadata if absent.
     /// </summary>
     /// <param name="module">The input reference projection.</param>
     /// <returns>The native resource directory for the forwarder.</returns>
@@ -25,7 +25,15 @@ internal static class VersionResourceWriter
     {
         ResourceDirectory directory = new(0u);
 
-        // Reference-only compilations do not emit native resources, even when version attributes are present
+        if (module.NativeResourceDirectory?.TryGetDirectory(ResourceType.Version, out ResourceDirectory? versionDirectory) == true)
+        {
+            _ = module.NativeResourceDirectory.RemoveEntry(ResourceType.Version);
+            directory.Entries.Add(versionDirectory);
+
+            return directory;
+        }
+
+        // Reference-only compilation omits native resources, but later build steps can stamp them explicitly
         AssemblyDefinition assembly = module.Assembly!;
         string fileVersion = GetAttributeValue(assembly, typeof(AssemblyFileVersionAttribute)) ?? assembly.Version.ToString();
         string productVersion = GetAttributeValue(assembly, typeof(AssemblyInformationalVersionAttribute)) ?? fileVersion;
