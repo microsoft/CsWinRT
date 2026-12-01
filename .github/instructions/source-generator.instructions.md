@@ -1,0 +1,12 @@
+---
+applyTo: "src/WinRT.SourceGenerator/**,src/Tests/SourceGeneratorTest/**"
+---
+
+# Source generator (`src/WinRT.SourceGenerator` → `WinRT.SourceGenerator.dll`)
+
+- It ships in `analyzers/dotnet/cs`. Keep it incremental and cheap: cheap syntax predicates, equatable models (`Helpers/EquatableArray{T}.cs`), no file I/O.
+- Generators: `AuthoringExportTypesGenerator` (activation exports: `ManagedExports.g.cs` for components, merged referenced activation factories, or declared (`[WindowsRuntimeActivationFactory]`) or generated (`[GeneratedWindowsRuntimeActivationFactory]`) activation factories; `NativeExports.g.cs` for the same cases only with `PublishAot=true`, see `Models/AuthoringExportTypesOptions.cs`), `CustomPropertyProviderGenerator` (`[GeneratedCustomPropertyProvider]`), `GetIidInterceptorGenerator` (replaces statically computable `WindowsRuntimeMarshal.GetIid<T>()` calls with precomputed IIDs; opt out with `CsWinRTGenerateGetIidInterceptors=false`), `TypeMapAssemblyTargetGenerator` (`[assembly: TypeMapAssemblyTarget<TGroup>]` for the type map groups).
+- Generated code compiles against the `WinRT.Runtime` reference assembly, so it may only name runtime types present there. The ones it names that are public-but-hidden (type map groups, `CSWINRT3002`; component assembly attributes, `CSWINRT3003`) are emitted under `#pragma warning disable`. Naming any other implementation-only runtime type requires strategy 2 (see `.github/instructions/runtime.instructions.md`).
+- The project compiles in source files linked from `src/WinRT.Generator.Core` and `src/WinRT.Interop.Generator` (the `<Compile Include="..." Link="..." />` items in the `.csproj`) so that IIDs and type mappings match the build tools exactly. Edits to those files affect the analyzer too, and they must not depend on anything the analyzer doesn't ship (e.g. `AsmResolver`).
+- Diagnostic IDs are `CSWINRT2xxx` (take the next one after the highest in `AnalyzerReleases.Shipped.md`/`Unshipped.md`), with descriptors in `Diagnostics/DiagnosticDescriptors*.cs` and release tracking in those two files. Use the `diagnostic-analyzer` skill to add one.
+- `SourceGeneratorTest` references the `Windows` and `WinAppSDK` projections, so it needs a prior solution build (Release x64) for the CLI tools; run it with `dotnet test --project src\Tests\SourceGeneratorTest\SourceGeneratorTest.csproj -c Release -p:Platform=x64 --no-build`.
