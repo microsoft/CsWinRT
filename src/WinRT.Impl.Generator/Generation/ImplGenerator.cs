@@ -458,6 +458,7 @@ internal static partial class ImplGenerator
         {
             // AsmResolver requires detaching the resource from its current parent before adding it to another
             _ = resources.RemoveEntry(ResourceType.Version);
+
             implModule.NativeResourceDirectory = new ResourceDirectory(0u)
             {
                 Entries = { versionDirectory }
