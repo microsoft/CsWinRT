@@ -456,6 +456,7 @@ internal static partial class ImplGenerator
         if (inputModule.NativeResourceDirectory is ResourceDirectory resources &&
             resources.TryGetDirectory(ResourceType.Version, out ResourceDirectory? versionDirectory))
         {
+            // AsmResolver requires detaching the resource from its current parent before adding it to another
             _ = resources.RemoveEntry(ResourceType.Version);
             implModule.NativeResourceDirectory = new ResourceDirectory(0u)
             {
