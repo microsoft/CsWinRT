@@ -375,6 +375,39 @@ public class AotOptimizerTests
                 .ToArray();
     }
 
+    [TestMethod]
+    public void ComponentOptimizer_DoesNotRegenerateHelpersOwnedByAuthoredTypeWithExplicitVtable()
+    {
+        const string source = """
+            using System.Collections;
+            using System.Collections.Generic;
+            using WinRT;
+
+            [WinRTExposedType]
+            public sealed class Authored : IEnumerable<int>
+            {
+                public IEnumerator<int> GetEnumerator() => throw null;
+                IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
+            }
+
+            internal sealed partial class Managed : IEnumerable<int>, IEnumerable<uint>
+            {
+                IEnumerator<int> IEnumerable<int>.GetEnumerator() => throw null;
+                IEnumerator<uint> IEnumerable<uint>.GetEnumerator() => throw null;
+                IEnumerator IEnumerable.GetEnumerator() => throw null;
+            }
+            """;
+
+        GeneratorDriverRunResult result = RunAotOptimizer(CreateCompilation(source), out _, isComponent: true);
+        var helpers = result.GeneratedTrees
+            .SelectMany(static tree => tree.GetRoot().DescendantNodes().OfType<TypeDeclarationSyntax>())
+            .Select(static type => type.Identifier.ValueText)
+            .ToArray();
+
+        CollectionAssert.Contains(helpers, "IEnumerable_uint");
+        CollectionAssert.DoesNotContain(helpers, "IEnumerable_int");
+    }
+
     private static void AssertCompiles(Compilation compilation)
     {
         var errors = compilation.GetDiagnostics().Where(static diagnostic => diagnostic.Severity == DiagnosticSeverity.Error).ToArray();
@@ -400,25 +433,25 @@ public class AotOptimizerTests
     private static string RunAotOptimizer(string source) =>
         string.Join(Environment.NewLine, RunAotOptimizer(CreateCompilation(source), out _).GeneratedTrees.Select(static tree => tree.ToString()));
 
-    private static GeneratorDriverRunResult RunAotOptimizer(CSharpCompilation compilation, out Compilation updatedCompilation)
+    private static GeneratorDriverRunResult RunAotOptimizer(CSharpCompilation compilation, out Compilation updatedCompilation, bool isComponent = false)
     {
         GeneratorDriver driver = CSharpGeneratorDriver.Create(
             generators: new[] { new WinRTAotSourceGenerator().AsSourceGenerator() },
             additionalTexts: ImmutableArray<AdditionalText>.Empty,
             parseOptions: (CSharpParseOptions)compilation.SyntaxTrees.First().Options,
-            optionsProvider: new ConfigOptionsProvider());
+            optionsProvider: new ConfigOptionsProvider(isComponent));
 
         driver = driver.RunGeneratorsAndUpdateCompilation(compilation, out updatedCompilation, out _);
         return driver.GetRunResult();
     }
 
-    private sealed class ConfigOptions : AnalyzerConfigOptions
+    private sealed class ConfigOptions(bool isComponent) : AnalyzerConfigOptions
     {
         public Dictionary<string, string> Values { get; } = new()
         {
             ["build_property.AssemblyName"] = "AotOptimizerTest",
             ["build_property.AssemblyVersion"] = "1.0.0.0",
-            ["build_property.CsWinRTComponent"] = "false",
+            ["build_property.CsWinRTComponent"] = isComponent ? "true" : "false",
             ["build_property.CsWinRTAotOptimizerEnabled"] = "auto",
             ["build_property.CsWinRTCcwLookupTableGeneratorEnabled"] = "true",
         };
@@ -429,9 +462,9 @@ public class AotOptimizerTests
         }
     }
 
-    private sealed class ConfigOptionsProvider : AnalyzerConfigOptionsProvider
+    private sealed class ConfigOptionsProvider(bool isComponent) : AnalyzerConfigOptionsProvider
     {
-        public override AnalyzerConfigOptions GlobalOptions { get; } = new ConfigOptions();
+        public override AnalyzerConfigOptions GlobalOptions { get; } = new ConfigOptions(isComponent);
 
         public override AnalyzerConfigOptions GetOptions(SyntaxTree tree) => GlobalOptions;
 

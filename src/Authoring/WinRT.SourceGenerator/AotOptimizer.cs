@@ -241,7 +241,8 @@ namespace Generator
         {
             var isManagedOnlyType = GeneratorHelper.IsManagedOnlyType(compilation);
             var isWinRTTypeFunc = GeneratorHelper.IsWinRTType(compilation, checkForComponentTypes);
-            var vtableAttribute = GetVtableAttributeToAdd(symbol, isManagedOnlyType, isWinRTTypeFunc, typeMapper, compilation, false);
+            // The component inventory must retain the interfaces that the authoring generator will emit
+            var vtableAttribute = GetVtableAttributeToAdd(symbol, isManagedOnlyType, isWinRTTypeFunc, typeMapper, compilation, isAuthoring: checkForComponentTypes);
             if (vtableAttribute != default)
             {
                 HashSet<VtableAttribute> vtableAttributesForLookupTable = [];
