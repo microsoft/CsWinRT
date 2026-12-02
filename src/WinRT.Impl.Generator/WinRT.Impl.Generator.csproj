@@ -30,7 +30,6 @@
 
   <ItemGroup>
     <PackageReference Include="AsmResolver.DotNet" />
-    <PackageReference Include="AsmResolver.PE.Win32Resources" />
     <PackageReference Include="ConsoleAppFramework" PrivateAssets="all" />
   </ItemGroup>
 </Project>

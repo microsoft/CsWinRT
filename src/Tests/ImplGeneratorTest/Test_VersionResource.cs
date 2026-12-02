@@ -35,34 +35,43 @@ public class Test_VersionResource
         """;
 
     [TestMethod]
-    public void ReferenceProjection_VersionAttributesProduceVersionResource()
+    [DataRow("")]
+    [DataRow(VersionAttributes)]
+    public void ReferenceProjectionWithoutNativeResources_PreservesOnlyManagedMetadata(string attributes)
     {
         ImplGeneratorRunner.Run(null, (inputPath, forwarderPath) =>
         {
-            using FileStream stream = File.OpenRead(inputPath);
-            using PEReader reader = new(stream);
+            using FileStream inputStream = File.OpenRead(inputPath);
+            using PEReader input = new(inputStream);
+            using FileStream forwarderStream = File.OpenRead(forwarderPath);
+            using PEReader forwarder = new(forwarderStream);
 
-            Assert.AreEqual(0, reader.PEHeaders.PEHeader!.ResourceTableDirectory.Size);
+            Assert.AreEqual(0, input.PEHeaders.PEHeader!.ResourceTableDirectory.Size);
+            Assert.AreEqual(0, forwarder.PEHeaders.PEHeader!.ResourceTableDirectory.Size);
+            Assert.AreEqual(AssemblyName.GetAssemblyName(inputPath).Version, AssemblyName.GetAssemblyName(forwarderPath).Version);
 
-            FileVersionInfo forwarder = FileVersionInfo.GetVersionInfo(forwarderPath);
-
-            Assert.AreEqual("4.5.6.7", forwarder.FileVersion);
-            Assert.AreEqual("8.9.10-preview.1+abcdef", forwarder.ProductVersion);
-            Assert.AreEqual((4, 5, 6, 7), (forwarder.FileMajorPart, forwarder.FileMinorPart, forwarder.FileBuildPart, forwarder.FilePrivatePart));
-            Assert.AreEqual((8, 9, 10, 0), (forwarder.ProductMajorPart, forwarder.ProductMinorPart, forwarder.ProductBuildPart, forwarder.ProductPrivatePart));
-            Assert.AreEqual("Test Company", forwarder.CompanyName);
-            Assert.AreEqual("Test Product", forwarder.ProductName);
-            Assert.AreEqual("Test Projection", forwarder.FileDescription);
-            Assert.AreEqual("Test projection description", forwarder.Comments);
-            Assert.AreEqual("Copyright (c) Test Company", forwarder.LegalCopyright);
-            Assert.AreEqual("Test Trademark", forwarder.LegalTrademarks);
-            Assert.AreEqual("TestInput.dll", forwarder.InternalName);
-            Assert.AreEqual("TestInput.dll", forwarder.OriginalFilename);
-        }, referenceAssembly: true, assemblyAttributes: VersionAttributes);
+            foreach (string attributeName in new[]
+            {
+                nameof(AssemblyFileVersionAttribute),
+                nameof(AssemblyInformationalVersionAttribute),
+                nameof(AssemblyCompanyAttribute),
+                nameof(AssemblyProductAttribute),
+                nameof(AssemblyTitleAttribute),
+                nameof(AssemblyDescriptionAttribute),
+                nameof(AssemblyCopyrightAttribute),
+                nameof(AssemblyTrademarkAttribute)
+            })
+            {
+                Assert.AreEqual(
+                    GetAssemblyStringAttribute(inputPath, attributeName),
+                    GetAssemblyStringAttribute(forwarderPath, attributeName),
+                    $"Managed attribute '{attributeName}' must be preserved.");
+            }
+        }, referenceAssembly: true, assemblyAttributes: attributes);
     }
 
     [TestMethod]
-    public void ForwarderWithVersionResource_IsDeterministic()
+    public void ReferenceProjectionWithoutNativeResources_ForwarderIsDeterministic()
     {
         (byte[] first, byte[] second) = ImplGeneratorRunner.RunTwice(
             referenceAssembly: true,
@@ -126,24 +135,6 @@ public class Test_VersionResource
             prepareInput: static path => StampVersionResource(path, "102.3.4.35"));
 
         CollectionAssert.AreEqual(first, second);
-    }
-
-    [TestMethod]
-    [DataRow("")]
-    [DataRow("[assembly: System.Reflection.AssemblyVersion(\"3.2.1.0\")]")]
-    [DataRow("[assembly: System.Reflection.AssemblyVersion(\"3.2.1.0\")][assembly: System.Reflection.AssemblyFileVersion(\"4.5.6.7\")]")]
-    [DataRow("[assembly: System.Reflection.AssemblyFileVersion(\"4.5.6.7\")][assembly: System.Reflection.AssemblyInformationalVersion(\"release-build\")]")]
-    [DataRow("[assembly: System.Reflection.AssemblyFileVersion(\"4.5\")][assembly: System.Reflection.AssemblyInformationalVersion(\"1.2.3.4+abcdef\")]")]
-    [DataRow("[assembly: System.Reflection.AssemblyInformationalVersion(\"1.2.70000.4\")]")]
-    [DataRow("[assembly: System.Reflection.AssemblyInformationalVersion(\"1.2.4294967297.4\")]")]
-    public void ReferenceProjection_VersionResourceMatchesCompiler(string attributes)
-    {
-        FileVersionInfo expected = ImplGeneratorRunner.GetCompilerVersionInfo(attributes);
-
-        ImplGeneratorRunner.Run(null, (_, forwarderPath) =>
-        {
-            AssertVersionInfoMatches(expected, FileVersionInfo.GetVersionInfo(forwarderPath));
-        }, referenceAssembly: true, assemblyAttributes: attributes);
     }
 
     private static void StampVersionResource(string path, string version)

@@ -156,31 +156,6 @@ internal static class ImplGeneratorRunner
     }
 
     /// <summary>
-    /// Compiles an assembly with a native version resource and reads its version information without running the generator.
-    /// </summary>
-    /// <param name="assemblyAttributes">Additional assembly attributes for the input.</param>
-    /// <returns>The compiler-generated version information.</returns>
-    public static FileVersionInfo GetCompilerVersionInfo(string assemblyAttributes)
-    {
-        string temporaryDirectory = Directory.CreateTempSubdirectory("ImplGeneratorTest_").FullName;
-
-        try
-        {
-            string inputAssemblyPath = CompileInputAssembly(
-                temporaryDirectory,
-                debugInformationFormat: null,
-                includeVersionResource: true,
-                assemblyAttributes: assemblyAttributes);
-
-            return FileVersionInfo.GetVersionInfo(inputAssemblyPath);
-        }
-        finally
-        {
-            TryDeleteDirectory(temporaryDirectory);
-        }
-    }
-
-    /// <summary>
     /// Reads the types of all entries in the debug directory of an assembly, in order.
     /// </summary>
     /// <param name="assemblyPath">The path of the assembly to read.</param>
@@ -437,7 +412,6 @@ internal static class ImplGeneratorRunner
     /// <param name="directory">The directory to emit the assembly into.</param>
     /// <param name="debugInformationFormat">The debug information to emit (<see langword="null"/> to emit none).</param>
     /// <param name="strongName">Whether to strong name the input assembly.</param>
-    /// <param name="includeVersionResource">Whether to emit a native version resource in the input assembly.</param>
     /// <param name="referenceAssembly">Whether to emit a reference-only input assembly.</param>
     /// <param name="assemblyAttributes">Additional assembly attributes for the input.</param>
     /// <returns>The full path to the compiled assembly.</returns>
@@ -445,7 +419,6 @@ internal static class ImplGeneratorRunner
         string directory,
         DebugInformationFormat? debugInformationFormat,
         bool strongName = false,
-        bool includeVersionResource = false,
         bool referenceAssembly = false,
         string assemblyAttributes = "")
     {
@@ -497,9 +470,6 @@ internal static class ImplGeneratorRunner
             options: compilationOptions);
 
         using FileStream peStream = File.Create(outputPath);
-        using Stream? win32Resources = includeVersionResource
-            ? compilation.CreateDefaultWin32Resources(versionResource: true, noManifest: true, manifestContents: null, iconInIcoFormat: null)
-            : null;
 
         EmitResult result;
 
@@ -509,7 +479,6 @@ internal static class ImplGeneratorRunner
 
             result = compilation.Emit(
                 peStream: peStream,
-                win32Resources: win32Resources,
                 options: new EmitOptions(debugInformationFormat: format),
                 sourceLinkStream: sourceLinkStream);
         }
@@ -517,7 +486,6 @@ internal static class ImplGeneratorRunner
         {
             result = compilation.Emit(
                 peStream,
-                win32Resources: win32Resources,
                 options: new EmitOptions(metadataOnly: referenceAssembly, includePrivateMembers: !referenceAssembly, debugInformationFormat: DebugInformationFormat.Pdb));
         }
 

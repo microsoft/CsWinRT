@@ -18,6 +18,7 @@ using AsmResolver.DotNet;
 using AsmResolver.PE;
 using AsmResolver.PE.Builder;
 using AsmResolver.PE.DotNet.StrongName;
+using AsmResolver.PE.Win32Resources;
 using ConsoleAppFramework;
 using WindowsRuntime.Generator;
 using WindowsRuntime.Generator.Errors;
@@ -428,7 +429,7 @@ internal static partial class ImplGenerator
 
         try
         {
-            implModule.NativeResourceDirectory = VersionResourceWriter.Create(inputModule);
+            PreserveVersionResource(inputModule, implModule);
 
             // We can't just use 'implModule.Write(path)' here, as that gives us no chance to populate
             // the debug directory of the resulting .dll. Go through the PE image and the file builder
@@ -442,6 +443,24 @@ internal static partial class ImplGenerator
         catch (Exception e)
         {
             throw WellKnownImplExceptions.EmitDllError(e);
+        }
+    }
+
+    /// <summary>
+    /// Preserves the input module's native version resource in the impl module, if present.
+    /// </summary>
+    /// <param name="inputModule">The input module.</param>
+    /// <param name="implModule">The impl module being generated.</param>
+    private static void PreserveVersionResource(ModuleDefinition inputModule, ModuleDefinition implModule)
+    {
+        if (inputModule.NativeResourceDirectory is ResourceDirectory resources &&
+            resources.TryGetDirectory(ResourceType.Version, out ResourceDirectory? versionDirectory))
+        {
+            _ = resources.RemoveEntry(ResourceType.Version);
+            implModule.NativeResourceDirectory = new ResourceDirectory(0u)
+            {
+                Entries = { versionDirectory }
+            };
         }
     }
 
