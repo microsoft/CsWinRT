@@ -70,30 +70,16 @@ internal static partial class AbiTypeHelpers
     }
 
     /// <summary>
-    /// Determines whether an interface is an activation factory interface, ie. an interface referenced by its exclusive-to runtime
-    /// class through an <c>[Activatable]</c>, <c>[Static]</c>, or <c>[Composable]</c> attribute (so it is only ever called through
-    /// a cached activation factory).
+    /// Determines whether an interface is an activation factory interface, ie. an interface referenced by any runtime class through an
+    /// <c>[Activatable]</c>, <c>[Static]</c>, or <c>[Composable]</c> attribute. Calls on these interfaces are made through a cached
+    /// activation factory (unless the interface is also implemented by other types, as not all of them have <c>[ExclusiveTo]</c>).
     /// </summary>
     /// <param name="cache">The metadata cache to use to resolve types.</param>
     /// <param name="iface">The interface type to check.</param>
     /// <returns>Whether <paramref name="iface"/> is an activation factory interface.</returns>
     public static bool IsActivationFactoryInterface(MetadataCache cache, TypeDefinition iface)
     {
-        // Factory interfaces without '[ExclusiveTo]' are not detected, so their call sites won't flag disconnected activation factories
-        if (GetExclusiveToType(cache, iface) is not { } exclusiveToType)
-        {
-            return false;
-        }
-
-        foreach (KeyValuePair<string, AttributedType> entry in AttributedTypes.Get(exclusiveToType, cache))
-        {
-            if (entry.Value.Type == iface)
-            {
-                return true;
-            }
-        }
-
-        return false;
+        return cache.ActivationFactoryInterfaces.Contains(iface);
     }
 
     /// <summary>

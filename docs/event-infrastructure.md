@@ -461,7 +461,7 @@ The static property `__IStaticsType` uses a **semi-cached** pattern (implemented
 
 1. On first access: calls `WindowsRuntimeObjectReference.GetActivationFactory(...)` and stores the result in the backing field.
 2. On subsequent accesses: returns the cached value, as long as it can be used from the current COM context (free-threaded factories always can, context-aware ones are checked with `IsInCurrentContext`) and it has not been marked as disconnected.
-3. If the context has changed (e.g., thread apartment transition), or if a previous call on the cached factory failed because its server is gone (e.g., an out-of-process server died, see below): **re-fetches** the activation factory and **overwrites** the cached field.
+3. If the context has changed (e.g., thread apartment transition), or if a previous call on the cached factory failed because its server is gone (e.g., an out-of-process server died, see below): **re-fetches** the activation factory and **overwrites** the cached field. The new activation factory is published with a compare-and-swap, so if multiple threads re-fetch it concurrently, they all end up sharing the one that was stored first (unless it can't be used from their context): this keeps a single key for the event sources of static events.
 
 This means the cached `WindowsRuntimeObjectReference` for the activation factory can be replaced at any time if there's a context switch, or after its server died.
 

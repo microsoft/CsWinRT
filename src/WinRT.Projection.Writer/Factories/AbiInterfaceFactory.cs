@@ -647,8 +647,9 @@ internal static class AbiInterfaceFactory
             return;
         }
 
-        // Calls on activation factory interfaces (which are only ever called through cached activation factories) also
-        // report failures with the object reference, so that it can be marked as disconnected if its server died.
+        // Calls on activation factory interfaces (which are made through cached activation factories) also report failures
+        // with the object reference, so that it can be marked as disconnected if its server died. This can also happen on
+        // other object references for the few factory interfaces that are also implemented elsewhere, which is harmless.
         bool isActivationFactory = AbiTypeHelpers.IsActivationFactoryInterface(context.Cache, type);
 
         writer.WriteLine(isMultiline: true, $$"""

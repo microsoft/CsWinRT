@@ -46,7 +46,9 @@ public unsafe partial class WindowsRuntimeObjectReference
     /// call that observes a disconnected server still fails, and only the following accesses will use a new activation factory.
     /// </para>
     /// <para>
-    /// If multiple threads resolve a new activation factory concurrently, the last one to be stored wins (all resolved instances are valid).
+    /// If multiple threads resolve a new activation factory concurrently, only the first one is stored, and the others use it if it can be used
+    /// from their context (and discard theirs), so that all callers share the same instance (which is used as the key for static event sources).
+    /// If the stored one can't be used from the current context, it is replaced instead.
     /// </para>
     /// </remarks>
     /// <inheritdoc cref="WindowsRuntimeActivationFactory.GetActivationFactoryUnsafe(string)"/>
@@ -123,7 +125,9 @@ public unsafe partial class WindowsRuntimeObjectReference
     {
         // The fast path above only accepts free-threaded activation factories, so this is where cached context-aware ones are validated.
         // They can be reused if they're not disconnected and in the current context. Without this check, they'd be resolved on every access.
-        if (Volatile.Read(ref location) is { IsDisconnected: false, IsInCurrentContext: true } cachedActivationFactory)
+        WindowsRuntimeObjectReference? cachedActivationFactory = Volatile.Read(ref location);
+
+        if (cachedActivationFactory is { IsDisconnected: false, IsInCurrentContext: true })
         {
             return cachedActivationFactory;
         }
@@ -132,8 +136,28 @@ public unsafe partial class WindowsRuntimeObjectReference
             ? GetActivationFactory(runtimeClassName)
             : GetActivationFactory(runtimeClassName, in iid);
 
-        Volatile.Write(ref location, activationFactory);
+        // Publish the new activation factory only if the slot still holds the one that was observed to be unusable. Otherwise, another
+        // thread replaced it first: use that one if it's usable, so that all threads share a single activation factory (it is used as the
+        // key to cache the event sources for static events, so concurrent callers must not each end up with their own). If the winner can't
+        // be used here (eg. it's a context-aware factory from another context), keep trying to replace it, same as for the initial check.
+        while (true)
+        {
+            WindowsRuntimeObjectReference? previousActivationFactory = Interlocked.CompareExchange(ref location, activationFactory, cachedActivationFactory);
 
-        return activationFactory;
+            if (ReferenceEquals(previousActivationFactory, cachedActivationFactory))
+            {
+                return activationFactory;
+            }
+
+            if (previousActivationFactory is { IsDisconnected: false, IsInCurrentContext: true })
+            {
+                // The new activation factory was never published, so no one else can be using it
+                activationFactory.Dispose();
+
+                return previousActivationFactory;
+            }
+
+            cachedActivationFactory = previousActivationFactory;
+        }
     }
 }
