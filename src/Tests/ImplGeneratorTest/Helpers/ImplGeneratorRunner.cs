@@ -54,7 +54,13 @@ internal static class ImplGeneratorRunner
     /// <param name="referenceAssembly">Whether to emit a reference-only input assembly.</param>
     /// <param name="assemblyAttributes">Additional assembly attributes for the input.</param>
     /// <param name="prepareInput">Optional input preparation after compilation and before running the generator.</param>
-    public static void Run(DebugInformationFormat? debugInformationFormat, Action<string, string> assert, bool strongName = false, bool referenceAssembly = false, string assemblyAttributes = "", Action<string>? prepareInput = null)
+    public static void Run(
+        DebugInformationFormat? debugInformationFormat,
+        Action<string, string> assert,
+        bool strongName = false,
+        bool referenceAssembly = false,
+        string assemblyAttributes = "",
+        Action<string>? prepareInput = null)
     {
         string toolPath = GetGeneratorPath();
         string temporaryDirectory = Directory.CreateTempSubdirectory("ImplGeneratorTest_").FullName;
@@ -435,7 +441,13 @@ internal static class ImplGeneratorRunner
     /// <param name="referenceAssembly">Whether to emit a reference-only input assembly.</param>
     /// <param name="assemblyAttributes">Additional assembly attributes for the input.</param>
     /// <returns>The full path to the compiled assembly.</returns>
-    private static string CompileInputAssembly(string directory, DebugInformationFormat? debugInformationFormat, bool strongName = false, bool includeVersionResource = false, bool referenceAssembly = false, string assemblyAttributes = "")
+    private static string CompileInputAssembly(
+        string directory,
+        DebugInformationFormat? debugInformationFormat,
+        bool strongName = false,
+        bool includeVersionResource = false,
+        bool referenceAssembly = false,
+        string assemblyAttributes = "")
     {
         string outputPath = Path.Combine(directory, "TestInput.dll");
 
