@@ -239,6 +239,11 @@ namespace Generator
             bool checkForComponentTypes,
             bool isCsWinRTCcwLookupTableGeneratorEnabled)
         {
+            if (checkForComponentTypes && (symbol is null || !symbol.IsPubliclyAccessible()))
+            {
+                return default;
+            }
+
             var isManagedOnlyType = GeneratorHelper.IsManagedOnlyType(compilation);
             var isWinRTTypeFunc = GeneratorHelper.IsWinRTType(compilation, checkForComponentTypes);
             // The component inventory must retain the interfaces that the authoring generator will emit
@@ -741,7 +746,7 @@ namespace Generator
                 genericInterfacesToAddToVtable.ToImmutableArray(),
                 symbol is IArrayTypeSymbol,
                 isDelegate,
-                symbol.DeclaredAccessibility == Accessibility.Public,
+                symbol.IsPubliclyAccessible(),
                 GetRuntimeClassName(typeForRuntimeClassName, isWinRTType, mapper));
 
             void AddGenericInterfaceInstantiation(INamedTypeSymbol iface)

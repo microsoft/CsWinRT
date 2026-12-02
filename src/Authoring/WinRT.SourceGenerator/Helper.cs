@@ -519,7 +519,7 @@ namespace Generator
             if (isComponentProject &&
                 // Make sure type is in component project.
                 SymbolEqualityComparer.Default.Equals(type.ContainingAssembly, currentAssembly) &&
-                type.DeclaredAccessibility == Accessibility.Public)
+                type is ITypeSymbol typeSymbol && typeSymbol.IsPubliclyAccessible())
             {
                 // Authoring diagnostics will make sure all public types are valid WinRT types.
                 return true;

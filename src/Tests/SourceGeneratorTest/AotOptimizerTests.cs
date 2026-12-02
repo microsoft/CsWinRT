@@ -376,6 +376,45 @@ public class AotOptimizerTests
     }
 
     [TestMethod]
+    public void ComponentOptimizer_GeneratesMetadataForPublicClassesInsideInternalType()
+    {
+        const string source = """
+            using System.Collections;
+            using System.Collections.Generic;
+            using WinRT;
+
+            namespace RuntimeClassNameTest;
+
+            [WindowsRuntimeType]
+            internal class ProjectedBase { }
+
+            internal partial class Outer
+            {
+                public partial class NameOnly : ProjectedBase { }
+
+                public partial class WithInterfaces : ProjectedBase, IEnumerable<int>
+                {
+                    public IEnumerator<int> GetEnumerator() => throw null;
+                    IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
+                }
+            }
+            """;
+
+        RunAotOptimizer(CreateCompilation(source), out Compilation compilation, isComponent: true);
+        AssertCompiles(compilation);
+        var nameAttribute = compilation.GetTypeByMetadataName("WinRT.WinRTRuntimeClassNameAttribute");
+        var vtableAttribute = compilation.GetTypeByMetadataName("WinRT.WinRTExposedTypeAttribute");
+
+        foreach (var (typeName, expectsVtable) in new[] { ("NameOnly", false), ("WithInterfaces", true) })
+        {
+            var attributes = compilation.GetTypeByMetadataName($"RuntimeClassNameTest.Outer+{typeName}").GetAttributes();
+            var name = attributes.SingleOrDefault(attribute => SymbolEqualityComparer.Default.Equals(attribute.AttributeClass, nameAttribute));
+            Assert.AreEqual("RuntimeClassNameTest.ProjectedBase", name?.ConstructorArguments[0].Value, typeName);
+            Assert.AreEqual(expectsVtable, attributes.Any(attribute => SymbolEqualityComparer.Default.Equals(attribute.AttributeClass, vtableAttribute)), typeName);
+        }
+    }
+
+    [TestMethod]
     public void ComponentOptimizer_DoesNotRegenerateHelpersOwnedByAuthoredTypeWithExplicitVtable()
     {
         const string source = """
