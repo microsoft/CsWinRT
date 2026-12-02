@@ -239,6 +239,7 @@ namespace Generator
             bool checkForComponentTypes,
             bool isCsWinRTCcwLookupTableGeneratorEnabled)
         {
+            // A public nested type belongs to the authoring generator only if its containing types are also public
             if (checkForComponentTypes && (symbol is null || !symbol.IsPubliclyAccessible()))
             {
                 return default;
@@ -621,9 +622,7 @@ namespace Generator
                 interfacesToAddToVtable.Add(authoringDefaultInterface);
             }
 
-            // If the attribute is already placed on the type, don't generate a new one as we will
-            // use the specified one.  Also for authoring scenarios where we call this for authored WinRT types,
-            // don't generate the runtimeclass name for them as we will rely on the full name for them as we do today.
+            // Preserve explicit overrides and let authored WinRT types use their fully qualified names
             var checkForRuntimeClassName = !GeneratorHelper.HasWinRTRuntimeClassNameAttribute(symbol, compilation) &&
                 (!isAuthoring || (isAuthoring && !isWinRTType(symbol, mapper)));
             INamedTypeSymbol baseTypeForRuntimeClassName = checkForRuntimeClassName ? GetWinRTBaseType(symbol, isWinRTType, mapper) : null;
@@ -787,7 +786,7 @@ namespace Generator
                     (iface.IsGenericType && iface.TypeArguments.Any(typeArgument => IsExternalInternalInterface(typeArgument as INamedTypeSymbol)));
             }
 
-            // Use an interface name only when there is no projected WinRT base
+            // Without a projected WinRT base, prefer a more-derived WinRT interface for the runtime class name
             void CheckForInterfaceToUseForRuntimeClassName(INamedTypeSymbol iface)
             {
                 if (!checkForRuntimeClassName || baseTypeForRuntimeClassName is not null)
@@ -1896,8 +1895,8 @@ namespace Generator
                                     """);
             }
 
-            // We gather all the class names that have the same vtable and generate it
-            // as part of one if to reduce generated code.
+            // Group types that share a vtable to reduce generated code
+            // Name-only entries must not stop other vtable providers from answering
             var vtableEntryToClassNameList = new Dictionary<VtableEntry, List<string>>();
             foreach (var vtableAttribute in value.vtableAttributes.ToImmutableHashSet().Where(static v => v.Interfaces.Any()))
             {
