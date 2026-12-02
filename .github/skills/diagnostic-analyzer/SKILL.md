@@ -14,7 +14,7 @@ Before creating the analyzer, read the existing analyzers and diagnostic descrip
 - The test infrastructure and test patterns
 
 Key files to read:
-- `src/WinRT.SourceGenerator/Diagnostics/DiagnosticDescriptors.cs` — all diagnostic descriptors
+- `src/WinRT.SourceGenerator/Diagnostics/DiagnosticDescriptors.cs` and `DiagnosticDescriptors.Authoring.cs` — all diagnostic descriptors (`partial` class)
 - `src/WinRT.SourceGenerator/AnalyzerReleases.Shipped.md` — shipped diagnostics table
 - All analyzers in `src/WinRT.SourceGenerator/Diagnostics/Analyzers/` — code patterns
 - `src/Tests/SourceGeneratorTest/Helpers/CSharpAnalyzerTest{TAnalyzer}.cs` — test helper
@@ -46,7 +46,7 @@ public static readonly DiagnosticDescriptor MyNewDiagnostic = new(
 ```
 
 **Conventions:**
-- IDs use the `CSWINRT2XXX` pattern (current range: `CSWINRT2000`–`CSWINRT2008`)
+- IDs use the `CSWINRT2XXX` pattern
 - Use the next sequential ID after the highest existing one
 - Category is always `"WindowsRuntime.SourceGenerator"`
 - Help link URI is always `"https://github.com/microsoft/CsWinRT"`
