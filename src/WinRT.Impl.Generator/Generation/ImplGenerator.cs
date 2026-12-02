@@ -18,6 +18,7 @@ using AsmResolver.DotNet;
 using AsmResolver.PE;
 using AsmResolver.PE.Builder;
 using AsmResolver.PE.DotNet.StrongName;
+using AsmResolver.PE.Win32Resources;
 using ConsoleAppFramework;
 using WindowsRuntime.Generator;
 using WindowsRuntime.Generator.Errors;
@@ -51,10 +52,13 @@ internal static partial class ImplGenerator
         typeof(AssemblyMetadataAttribute).FullName!,
         typeof(AssemblyCompanyAttribute).FullName!,
         typeof(AssemblyConfigurationAttribute).FullName!,
+        typeof(AssemblyCopyrightAttribute).FullName!,
+        typeof(AssemblyDescriptionAttribute).FullName!,
         typeof(AssemblyFileVersionAttribute).FullName!,
         typeof(AssemblyInformationalVersionAttribute).FullName!,
         typeof(AssemblyProductAttribute).FullName!,
         typeof(AssemblyTitleAttribute).FullName!,
+        typeof(AssemblyTrademarkAttribute).FullName!,
         typeof(TargetFrameworkAttribute).FullName!,
         typeof(SupportedOSPlatformAttribute).FullName!,
         typeof(NeutralResourcesLanguageAttribute).FullName!,
@@ -425,6 +429,8 @@ internal static partial class ImplGenerator
 
         try
         {
+            PreserveVersionResource(inputModule, implModule);
+
             // We can't just use 'implModule.Write(path)' here, as that gives us no chance to populate
             // the debug directory of the resulting .dll. Go through the PE image and the file builder
             // explicitly instead, which is exactly what 'Write' does anyway.
@@ -437,6 +443,26 @@ internal static partial class ImplGenerator
         catch (Exception e)
         {
             throw WellKnownImplExceptions.EmitDllError(e);
+        }
+    }
+
+    /// <summary>
+    /// Preserves the input module's native version resource in the impl module, if present.
+    /// </summary>
+    /// <param name="inputModule">The input module.</param>
+    /// <param name="implModule">The impl module being generated.</param>
+    private static void PreserveVersionResource(ModuleDefinition inputModule, ModuleDefinition implModule)
+    {
+        if (inputModule.NativeResourceDirectory is ResourceDirectory resources &&
+            resources.TryGetDirectory(ResourceType.Version, out ResourceDirectory? versionDirectory))
+        {
+            // AsmResolver requires detaching the resource from its current parent before adding it to another
+            _ = resources.RemoveEntry(ResourceType.Version);
+
+            implModule.NativeResourceDirectory = new ResourceDirectory(0u)
+            {
+                Entries = { versionDirectory }
+            };
         }
     }
 
