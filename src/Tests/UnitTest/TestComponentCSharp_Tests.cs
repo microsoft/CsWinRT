@@ -4506,6 +4506,37 @@ namespace UnitTest
         }
 
         [TestMethod]
+        public void BoxedEmptyTypeNameAsObject_ReturnsNull()
+        {
+            Assert.IsNull(Class.BoxEmptyTypeNameAsObject());
+        }
+
+        [TestMethod]
+        public void BoxedInt32TypeNameAsObject_ReturnsType()
+        {
+            Assert.AreEqual(typeof(int), Class.BoxInt32TypeNameAsObject());
+        }
+
+        [TestMethod]
+        [DataRow(0)]
+        [DataRow(1)]
+        [DataRow(unchecked((int)0x80004001))]
+        public void BoxedHResultAsObject_ConvertsToManaged(int hresult)
+        {
+            object result = Class.BoxHResultAsObject(hresult);
+
+            if (hresult >= 0)
+            {
+                Assert.IsNull(result);
+            }
+            else
+            {
+                Assert.IsInstanceOfType<Exception>(result);
+                Assert.AreEqual(hresult, ((Exception)result).HResult);
+            }
+        }
+
+        [TestMethod]
         public void ReferenceHResultProjectsAsException()
         {
             // 'IReference<HResult>' projects to 'System.Exception', not the invalid 'Nullable<Exception>'
