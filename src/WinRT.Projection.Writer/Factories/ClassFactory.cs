@@ -366,11 +366,23 @@ internal static class ClassFactory
                 }
                 else
                 {
+                    // The factory objref property is evaluated only once, as it can return a different instance if the factory is re-resolved
+                    // in between (the event source is keyed on the objref, so the same instance must be used as both the key and the target).
                     writer.WriteLine(isMultiline: true, $$"""
                         public static event {{eventType}} {{evtName}}
                         {
-                            add => {{abiClass}}.{{evtName}}({{objRef}}, {{objRef}}).Subscribe(value);
-                            remove => {{abiClass}}.{{evtName}}({{objRef}}, {{objRef}}).Unsubscribe(value);
+                            add
+                            {
+                                WindowsRuntimeObjectReference objRef = {{objRef}};
+
+                                {{abiClass}}.{{evtName}}(objRef, objRef).Subscribe(value);
+                            }
+                            remove
+                            {
+                                WindowsRuntimeObjectReference objRef = {{objRef}};
+
+                                {{abiClass}}.{{evtName}}(objRef, objRef).Unsubscribe(value);
+                            }
                         }
                         """);
                 }
@@ -537,7 +549,7 @@ internal static class ClassFactory
         writer.WriteLine();
 
         // The cached activation factory (the property backing field) is managed by 'WindowsRuntimeObjectReference', which also takes
-        // care of resolving a new activation factory when the cached one can't be used (ie. when it is accessed from a different context).
+        // care of resolving a new activation factory when the cached one can't be used (ie. on a different context, or after its server died).
         if (iid is null)
         {
             writer.WriteLine($"""private static WindowsRuntimeObjectReference {objRefName} => WindowsRuntimeObjectReference.GetActivationFactory(ref field, "{runtimeClassFullName}");""");

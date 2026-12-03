@@ -36,7 +36,11 @@ internal static partial class AbiMethodBodyFactory
     /// For <c>[Static]</c> factory interfaces (<paramref name="isStaticsInterface"/>), the event helpers take a single
     /// object reference (the factory), which is both the native target and the key of the event source table.
     /// </summary>
-    internal static void EmitMethodsClassMembersFor(IndentedTextWriter writer, ProjectionEmitContext context, TypeDefinition type, int startSlot, bool skipExclusiveEvents, bool isStaticsInterface)
+    /// <remarks>
+    /// If <c>isActivationFactory</c> is set, the method bodies also pass <c>thisReference</c> to <c>RestrictedErrorInfo.ThrowExceptionForHR(...)</c>
+    /// (see <see cref="EmitAbiMethodBodyIfSimple(IndentedTextWriter, ProjectionEmitContext, MethodSignatureInfo, int, string?, bool, bool)"/>).
+    /// </remarks>
+    internal static void EmitMethodsClassMembersFor(IndentedTextWriter writer, ProjectionEmitContext context, TypeDefinition type, int startSlot, bool skipExclusiveEvents, bool isStaticsInterface, bool isActivationFactory)
     {
         // Build a map from each MethodDefinition to its WinMD vtable slot.
         // In AsmResolver, type.Methods is iterated in MethodDef row order, so the position of each
@@ -65,7 +69,7 @@ internal static partial class AbiMethodBodyFactory
             writer.Write($"{ret} {mname}(WindowsRuntimeObjectReference thisReference{comma}{parms})");
 
             // Emit the body if we can handle this case. Slot comes from the method's WinMD index.
-            EmitAbiMethodBodyIfSimple(writer, context, sig, methodSlot[method], isNoExcept: method.IsNoExcept);
+            EmitAbiMethodBodyIfSimple(writer, context, sig, methodSlot[method], isNoExcept: method.IsNoExcept, isActivationFactory: isActivationFactory);
         }
 
         // Emit property accessors. Each getter / setter consumes one vtable slot — looked up from the underlying method.
@@ -81,7 +85,7 @@ internal static partial class AbiMethodBodyFactory
                         public static unsafe {{propType}} {{pname}}(WindowsRuntimeObjectReference thisReference)
                     """);
 
-                EmitAbiMethodBodyIfSimple(writer, context, new MethodSignatureInfo(getter), methodSlot[getter], isNoExcept: prop.IsNoExcept);
+                EmitAbiMethodBodyIfSimple(writer, context, new MethodSignatureInfo(getter), methodSlot[getter], isNoExcept: prop.IsNoExcept, isActivationFactory: isActivationFactory);
             }
 
             if (prop.SetMethod is { } setter)
@@ -91,7 +95,7 @@ internal static partial class AbiMethodBodyFactory
                         public static unsafe void {{pname}}(WindowsRuntimeObjectReference thisReference, {{InterfaceFactory.WritePropType(context, prop, isSetProperty: true)}} value)
                     """);
 
-                EmitAbiMethodBodyIfSimple(writer, context, new MethodSignatureInfo(setter), methodSlot[setter], paramNameOverride: "value", isNoExcept: prop.IsNoExcept);
+                EmitAbiMethodBodyIfSimple(writer, context, new MethodSignatureInfo(setter), methodSlot[setter], paramNameOverride: "value", isNoExcept: prop.IsNoExcept, isActivationFactory: isActivationFactory);
             }
         }
 

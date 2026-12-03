@@ -70,6 +70,19 @@ internal static partial class AbiTypeHelpers
     }
 
     /// <summary>
+    /// Determines whether an interface is an activation factory interface, ie. an interface referenced by any runtime class through an
+    /// <c>[Activatable]</c>, <c>[Static]</c>, or <c>[Composable]</c> attribute. Calls on these interfaces are made through a cached
+    /// activation factory (unless the interface is also implemented by other types, as not all of them have <c>[ExclusiveTo]</c>).
+    /// </summary>
+    /// <param name="cache">The metadata cache to use to resolve types.</param>
+    /// <param name="iface">The interface type to check.</param>
+    /// <returns>Whether <paramref name="iface"/> is an activation factory interface.</returns>
+    public static bool IsActivationFactoryInterface(MetadataCache cache, TypeDefinition iface)
+    {
+        return cache.ActivationFactoryInterfaces.Contains(iface);
+    }
+
+    /// <summary>
     /// Returns the unique virtual-method name used to refer to <paramref name="method"/> on
     /// <paramref name="type"/>'s vtable: the method's metadata name suffixed with its zero-based
     /// index in the type's method list, so overloads disambiguate (e.g. <c>get_Item_4</c>).
