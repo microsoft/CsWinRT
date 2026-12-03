@@ -654,7 +654,7 @@ internal static class AbiInterfaceFactory
 
         foreach ((TypeDefinition iface, int startSlot, bool segSkipEvents) in segments)
         {
-            AbiMethodBodyFactory.EmitMethodsClassMembersFor(writer, context, iface, startSlot, segSkipEvents);
+            AbiMethodBodyFactory.EmitMethodsClassMembersFor(writer, context, iface, startSlot, segSkipEvents, AbiTypeHelpers.IsStaticsOnlyInterface(context, iface));
         }
 
         writer.WriteLine("}");

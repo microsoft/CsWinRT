@@ -33,8 +33,10 @@ internal static partial class AbiMethodBodyFactory
     /// <summary>
     /// Emits the per-interface members (methods, properties, events) into an already-open Methods
     /// static class. Used both for the standalone case and for the fast-abi merged emission.
+    /// For <c>[Static]</c> factory interfaces (<paramref name="isStaticsInterface"/>), the event helpers take a single
+    /// object reference (the factory), which is both the native target and the key of the event source table.
     /// </summary>
-    internal static void EmitMethodsClassMembersFor(IndentedTextWriter writer, ProjectionEmitContext context, TypeDefinition type, int startSlot, bool skipExclusiveEvents)
+    internal static void EmitMethodsClassMembersFor(IndentedTextWriter writer, ProjectionEmitContext context, TypeDefinition type, int startSlot, bool skipExclusiveEvents, bool isStaticsInterface)
     {
         // Build a map from each MethodDefinition to its WinMD vtable slot.
         // In AsmResolver, type.Methods is iterated in MethodDef row order, so the position of each
@@ -93,7 +95,8 @@ internal static partial class AbiMethodBodyFactory
             }
         }
 
-        // Emit event member methods (returns an event source, takes thisObject + thisReference).
+        // Emit event member methods (returns an event source, takes thisObject + thisReference, or just
+        // the factory reference for statics interfaces).
         // Skip events on exclusive interfaces used by their class — they're inlined directly in
         // the RCW class.
         foreach (EventDefinition evt in type.Events)
@@ -145,16 +148,23 @@ internal static partial class AbiMethodBodyFactory
                 ? InteropTypeNameWriter.GetInteropAssemblyQualifiedName(context, evtSig, TypedefNameType.EventSource)
                 : string.Empty;
 
+            // For statics interfaces, the factory reference is both the native target and the table key
+            string tableKeyType = isStaticsInterface ? "WindowsRuntimeObjectReference" : "object";
+            string accessorParameters = isStaticsInterface
+                ? "WindowsRuntimeObjectReference thisReference"
+                : "object thisObject, WindowsRuntimeObjectReference thisReference";
+            string slotText = eventSlot.ToString(CultureInfo.InvariantCulture);
+
             // Emit the per-event ConditionalWeakTable static field.
             writer.WriteLine();
             writer.WriteLine(isMultiline: true, $$"""
-                    private static ConditionalWeakTable<object, {{eventSourceProjectedFull}}> _{{evtName}}
+                    private static ConditionalWeakTable<{{tableKeyType}}, {{eventSourceProjectedFull}}> _{{evtName}}
                     {
                         [MethodImpl(MethodImplOptions.AggressiveInlining)]
                         get
                         {
                             [MethodImpl(MethodImplOptions.NoInlining)]
-                            static ConditionalWeakTable<object, {{eventSourceProjectedFull}}> MakeTable()
+                            static ConditionalWeakTable<{{tableKeyType}}, {{eventSourceProjectedFull}}> MakeTable()
                             {
                                 _ = global::System.Threading.Interlocked.CompareExchange(ref field, [], null);
                 
@@ -165,7 +175,7 @@ internal static partial class AbiMethodBodyFactory
                         }
                     }
                 
-                    public static {{eventSourceProjectedFull}} {{evtName}}(object thisObject, WindowsRuntimeObjectReference thisReference)
+                    public static {{eventSourceProjectedFull}} {{evtName}}({{accessorParameters}})
                     {
                 """);
             if (isGenericEvent && !string.IsNullOrEmpty(eventSourceInteropType))
@@ -178,14 +188,36 @@ internal static partial class AbiMethodBodyFactory
                     functionName: "ctor",
                     parameterList: "WindowsRuntimeObjectReference nativeObjectReference, int index");
                 writer.WriteLine();
+
+                if (isStaticsInterface)
+                {
+                    writer.WriteLine(isMultiline: true, $$"""
+                        return _{{evtName}}.GetOrAdd(
+                            key: thisReference,
+                            valueFactory: static thisReference => Unsafe.As<{{eventSourceProjectedFull}}>(ctor(thisReference, {{slotText}})));
+                        """);
+                }
+                else
+                {
+                    writer.WriteLine(isMultiline: true, $$"""
+                        return _{{evtName}}.GetOrAdd(
+                            key: thisObject,
+                            valueFactory: static (_, thisReference) => Unsafe.As<{{eventSourceProjectedFull}}>(ctor(thisReference, {{slotText}})),
+                            factoryArgument: thisReference);
+                        """);
+                }
+
+                writer.DecreaseIndent();
+                writer.DecreaseIndent();
+            }
+            else if (isStaticsInterface)
+            {
+                // Non-generic delegate: directly construct.
                 writer.WriteLine(isMultiline: true, $$"""
-                    return _{{evtName}}.GetOrAdd(
-                        key: thisObject,
-                        valueFactory: static (_, thisReference) => Unsafe.As<{{eventSourceProjectedFull}}>(ctor(thisReference, {{eventSlot.ToString(CultureInfo.InvariantCulture)}})),
-                        factoryArgument: thisReference);
+                            return _{{evtName}}.GetOrAdd(
+                                key: thisReference,
+                                valueFactory: static thisReference => new {{eventSourceProjectedFull}}(thisReference, {{slotText}}));
                     """);
-                writer.DecreaseIndent();
-                writer.DecreaseIndent();
             }
             else
             {
@@ -193,7 +225,7 @@ internal static partial class AbiMethodBodyFactory
                 writer.WriteLine(isMultiline: true, $$"""
                             return _{{evtName}}.GetOrAdd(
                                 key: thisObject,
-                                valueFactory: static (_, thisReference) => new {{eventSourceProjectedFull}}(thisReference, {{eventSlot.ToString(CultureInfo.InvariantCulture)}}),
+                                valueFactory: static (_, thisReference) => new {{eventSourceProjectedFull}}(thisReference, {{slotText}}),
                                 factoryArgument: thisReference);
                     """);
             }
