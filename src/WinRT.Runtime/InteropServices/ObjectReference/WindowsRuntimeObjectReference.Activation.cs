@@ -123,10 +123,10 @@ public unsafe partial class WindowsRuntimeObjectReference
         string runtimeClassName,
         in Guid iid)
     {
-        // The fast path above only accepts free-threaded activation factories, so this is where cached context-aware ones are validated.
-        // They can be reused if they're not disconnected and in the current context. Without this check, they'd be resolved on every access.
         WindowsRuntimeObjectReference? cachedActivationFactory = Volatile.Read(ref location);
 
+        // The fast path above only accepts free-threaded activation factories, so this is where cached context-aware ones are validated.
+        // They can be reused if they're not disconnected and in the current context. Without this check, they'd be resolved on every access.
         if (cachedActivationFactory is { IsDisconnected: false, IsInCurrentContext: true })
         {
             return cachedActivationFactory;
@@ -144,11 +144,13 @@ public unsafe partial class WindowsRuntimeObjectReference
         {
             WindowsRuntimeObjectReference? previousActivationFactory = Interlocked.CompareExchange(ref location, activationFactory, cachedActivationFactory);
 
+            // The slot still held the same instance, so no other thread won the race and we can return the published factory
             if (ReferenceEquals(previousActivationFactory, cachedActivationFactory))
             {
                 return activationFactory;
             }
 
+            // Another thread published a factory we can use, so reuse it instead of replacing it with ours
             if (previousActivationFactory is { IsDisconnected: false, IsInCurrentContext: true })
             {
                 // The new activation factory was never published, so no one else can be using it
