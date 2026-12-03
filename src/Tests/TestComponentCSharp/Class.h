@@ -478,9 +478,12 @@ namespace winrt::TestComponentCSharp::implementation
 
         static Windows::Foundation::IReference<Windows::UI::Xaml::Interop::TypeName> BoxedTypeName();
         static Windows::Foundation::IReference<Windows::UI::Xaml::Interop::TypeName> RoundtripTypeName(Windows::Foundation::IReference<Windows::UI::Xaml::Interop::TypeName> const& value);
+        static Windows::Foundation::IInspectable BoxEmptyTypeNameAsObject();
+        static Windows::Foundation::IInspectable BoxInt32TypeNameAsObject();
 
         static Windows::Foundation::IReference<winrt::hresult> BoxedHResult();
         static Windows::Foundation::IReference<winrt::hresult> RoundtripHResult(Windows::Foundation::IReference<winrt::hresult> const& value);
+        static Windows::Foundation::IInspectable BoxHResultAsObject(int32_t value);
 
         static Windows::Foundation::Collections::IVector<Windows::Foundation::IReference<Windows::UI::Xaml::Interop::TypeName>> GetReferenceTypeNameList();
         static int32_t CountReferenceTypeNameList(Windows::Foundation::Collections::IVector<Windows::Foundation::IReference<Windows::UI::Xaml::Interop::TypeName>> const& value);

@@ -266,7 +266,7 @@ internal sealed unsafe class WindowsRuntimeComWrappers : ComWrappers
     /// <param name="externalComObject">Object to import for usage into the .NET runtime.</param>
     /// <param name="objectComWrappersCallback"><inheritdoc cref="ObjectComWrappersCallback" path="/summary/node()"/></param>
     /// <param name="unsealedObjectComWrappersCallback"><inheritdoc cref="UnsealedObjectComWrappersCallback" path="/summary/node()"/></param>
-    /// <returns>Returns a managed object associated with the supplied external COM object.</returns>
+    /// <returns>The associated managed object, or <see langword="null"/> when the boxed native value projects to <see langword="null"/>.</returns>
     /// <remarks>
     /// <para>
     /// If a managed object was previously created for the specified <paramref name="externalComObject" />
@@ -279,7 +279,7 @@ internal sealed unsafe class WindowsRuntimeComWrappers : ComWrappers
     /// Calling this method with a COM pointer that does not implement <c>IInspectable</c> is undefined behavior.
     /// </para>
     /// </remarks>
-    public object GetOrCreateObjectForComInstanceUnsafe(
+    public object? GetOrCreateObjectForComInstanceUnsafe(
         nint externalComObject,
         WindowsRuntimeObjectComWrappersCallback? objectComWrappersCallback,
         WindowsRuntimeUnsealedObjectComWrappersCallback? unsealedObjectComWrappersCallback)
@@ -303,7 +303,9 @@ internal sealed unsafe class WindowsRuntimeComWrappers : ComWrappers
         // pick the overload that will actually observe the returned 'CreatedWrapperFlags' value.
         try
         {
-            return GetOrCreateObjectForComInstance(externalComObject, CreateObjectFlags.None, userState: null);
+            object result = GetOrCreateObjectForComInstance(externalComObject, CreateObjectFlags.None, userState: null);
+
+            return result is NullPlaceholder ? null : result;
         }
         finally
         {

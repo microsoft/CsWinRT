@@ -582,7 +582,7 @@ internal static unsafe class TypeExceptions
     public static void ThrowArgumentExceptionForNullType(Type type)
     {
         throw new ArgumentException(
-            $"The type with name '{HStringMarshaller.ConvertToManaged(type.Name)}' and kind '{type.Kind}' cannot cannot be marshalled to a managed 'Type' instance. " +
+            $"The type with name '{HStringMarshaller.ConvertToManaged(type.Name)}' and kind '{type.Kind}' cannot be marshalled to a managed 'Type' instance. " +
             $"If the application is running with trimming enabled (or on Native AOT), it's possible the issue is caused by trimming causing all metadata for the type " +
             $"to be removed. To work around the issue, consider using the '[DynamicDependency]' attribute over the method causing this exception to eventually be thrown. " +
             $"You can see the API docs for this attribute here: https://learn.microsoft.com/dotnet/api/system.diagnostics.codeanalysis.dynamicdependencyattribute.");
@@ -684,14 +684,14 @@ file sealed unsafe class TypeComWrappersMarshallerAttribute : WindowsRuntimeComW
             // Try to marshal the resulting type (it might not actually succeed)
             global::System.Type? type = TypeMarshaller.ConvertToManaged(abi);
 
-            // Because this is the callback from 'ComWrappers', we're not allowed to return 'null'.
-            // So if we fail to resolve a value entirely, we just throw directy from here instead.
-            if (type is null)
+            // An empty 'TypeName' projects to 'null', but unresolved nonempty names still fail
+            if (type is null && abi.Name is not null)
             {
                 TypeExceptions.ThrowArgumentExceptionForNullType(abi);
             }
 
-            return type;
+            // 'ComWrappers' cannot return 'null', so use the same placeholder as boxed 'HRESULT' values
+            return (object?)type ?? NullPlaceholder.Instance;
         }
         finally
         {

@@ -2186,6 +2186,16 @@ namespace winrt::TestComponentCSharp::implementation
         return value;
     }
 
+    Windows::Foundation::IInspectable Class::BoxEmptyTypeNameAsObject()
+    {
+        return winrt::box_value(TypeName{});
+    }
+
+    Windows::Foundation::IInspectable Class::BoxInt32TypeNameAsObject()
+    {
+        return winrt::box_value(winrt::xaml_typename<int32_t>());
+    }
+
     IReference<winrt::hresult> Class::BoxedHResult()
     {
         // Box a known failure 'HRESULT' ('E_INVALIDARG') as 'IReference<HResult>'
@@ -2195,6 +2205,11 @@ namespace winrt::TestComponentCSharp::implementation
     IReference<winrt::hresult> Class::RoundtripHResult(IReference<winrt::hresult> const& value)
     {
         return value;
+    }
+
+    Windows::Foundation::IInspectable Class::BoxHResultAsObject(int32_t value)
+    {
+        return winrt::box_value(winrt::hresult{ value });
     }
 
     IVector<IReference<Windows::UI::Xaml::Interop::TypeName>> Class::GetReferenceTypeNameList()
