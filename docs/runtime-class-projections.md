@@ -20,6 +20,10 @@ For sealed runtime classes like `WinRTClass`, the generated constructors are rel
 ```csharp
 public sealed class WinRTClass : WindowsRuntimeObject
 {
+    // Cached activation factory (resolved and managed by 'WindowsRuntimeObjectReference')
+    private static WindowsRuntimeObjectReference _objRef_global__MyLib_WinRTClass =>
+        WindowsRuntimeObjectReference.GetActivationFactory(ref field, "MyLib.WinRTClass");
+
     // Default constructor - uses activation factory directly
     public WinRTClass()
         : base(_objRef_global__MyLib_WinRTClass, in IID_MyLib_WinRTClass)
@@ -46,6 +50,8 @@ public sealed class WinRTClass : WindowsRuntimeObject
     // Other members...
 }
 ```
+
+The `_objRef_*` property for the activation factory is a one-liner over its own backing field (the C# `field` keyword): `WindowsRuntimeObjectReference.GetActivationFactory(ref field, ...)` resolves the activation factory on first use, and again whenever the cached one can't be used from the current COM context. The same pattern is used for the activation factories of static and factory interfaces (including composable factories), which also take the IID of the interface to resolve.
 
 In this example, we have a parameterless constructor and one with a `string` parameter. Any additional constructors taking parameters would use the same callback pattern (see details below), where the parameters are passed via a `ReadOnlySpan<object?>`.
 
