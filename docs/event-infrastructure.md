@@ -430,33 +430,28 @@ For **static events**, there's no object instance. Instead, the generated code u
 private static WindowsRuntimeObjectReference __IStaticsType => WindowsRuntimeObjectReference.GetActivationFactory(ref field, "TypeName", iid);
 ```
 
-And the event accessors pass this factory reference as the `thisObject`:
+And the event accessors pass this factory reference as the only argument, since it is both the key and the native target:
 
 ```csharp
 // Generated static event
 public static event EventHandler SomeStaticEvent
 {
-    add => ABI.IStaticsTypeMethods.SomeStaticEvent(__IStaticsType, __IStaticsType).Subscribe(value);
-    //                                             ^^^^^^^^^^^^^^^^  ^^^^^^^^^^^^^^^
-    //                                             thisObject (key)  thisReference
-    remove => ABI.IStaticsTypeMethods.SomeStaticEvent(__IStaticsType, __IStaticsType).Unsubscribe(value);
+    add => ABI.IStaticsTypeMethods.SomeStaticEvent(__IStaticsType).Subscribe(value);
+    remove => ABI.IStaticsTypeMethods.SomeStaticEvent(__IStaticsType).Unsubscribe(value);
 }
 ```
 
-In the ABI methods class, the `ConditionalWeakTable` is keyed on `object` (not `WindowsRuntimeObject`):
+In the ABI methods class of a statics-only interface, the `ConditionalWeakTable` is keyed on the activation factory reference itself (instance and dynamic interface cast helpers keep the two-argument `(object thisObject, WindowsRuntimeObjectReference thisReference)` form):
 
 ```csharp
 // Generated in ABI static methods class
-ConditionalWeakTable<object, EventHandlerEventSource> _SomeStaticEvent;
+ConditionalWeakTable<WindowsRuntimeObjectReference, EventHandlerEventSource> _SomeStaticEvent;
 
-public static EventHandlerEventSource SomeStaticEvent(
-    object thisObject,                            // <-- the activation factory obj ref
-    WindowsRuntimeObjectReference thisReference)
+public static EventHandlerEventSource SomeStaticEvent(WindowsRuntimeObjectReference thisReference)
 {
     return _SomeStaticEvent.GetOrAdd(
-        key: thisObject,
-        valueFactory: (_, ref) => new EventHandlerEventSource(ref, vtableIndex),
-        factoryArgument: thisReference);
+        key: thisReference,
+        valueFactory: static thisReference => new EventHandlerEventSource(thisReference, vtableIndex));
 }
 ```
 
@@ -496,7 +491,7 @@ MyRuntimeClass.StaticEvent += MyHandler;
 ```
 
 - `__IStaticsType` is fetched (activation factory object reference `A`).
-- `A` is used as the key in `ConditionalWeakTable<object, EventSource>`.
+- `A` is used as the key in `ConditionalWeakTable<WindowsRuntimeObjectReference, EventSource>`.
 - An `EventSource<T>` is created and cached in the table against `A`.
 - `EventSource<T>.Subscribe(handler)` creates an `EventSourceState<T>`, registers with native, gets a token.
 - `EventSourceCache.Create(A, index, state)` is called. **But**: most static/factory classes **do not implement `IWeakReferenceSource`**. In that case, `EventSourceCache.Create` returns early without caching anything. This is documented in the code:

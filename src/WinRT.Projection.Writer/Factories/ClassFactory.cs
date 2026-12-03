@@ -322,6 +322,8 @@ internal static class ClassFactory
             }
 
             // Events: dispatch via static ABI class which returns an event source.
+            bool isStaticsOnly = AbiTypeHelpers.IsStaticsOnlyInterface(context, staticIface);
+
             foreach (EventDefinition evt in staticIface.Events)
             {
                 // MIDL places '[Deprecated]' on the event 'add' accessor, not on the Event row.
@@ -349,6 +351,16 @@ internal static class ClassFactory
                         {
                             add => throw null;
                             remove => throw null;
+                        }
+                        """);
+                }
+                else if (isStaticsOnly)
+                {
+                    writer.WriteLine(isMultiline: true, $$"""
+                        public static event {{eventType}} {{evtName}}
+                        {
+                            add => {{abiClass}}.{{evtName}}({{objRef}}).Subscribe(value);
+                            remove => {{abiClass}}.{{evtName}}({{objRef}}).Unsubscribe(value);
                         }
                         """);
                 }
