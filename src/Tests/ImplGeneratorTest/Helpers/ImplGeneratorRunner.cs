@@ -51,14 +51,30 @@ internal static class ImplGeneratorRunner
     /// <param name="debugInformationFormat">The debug information to emit for the input assembly (<see langword="null"/> to emit none).</param>
     /// <param name="assert">The callback receiving the input assembly path and the forwarder assembly path.</param>
     /// <param name="strongName">Whether to have the generator strong name the forwarder.</param>
-    public static void Run(DebugInformationFormat? debugInformationFormat, Action<string, string> assert, bool strongName = false)
+    /// <param name="referenceAssembly">Whether to emit a reference-only input assembly.</param>
+    /// <param name="assemblyAttributes">Additional assembly attributes for the input.</param>
+    /// <param name="prepareInput">Optional input preparation after compilation and before running the generator.</param>
+    public static void Run(
+        DebugInformationFormat? debugInformationFormat,
+        Action<string, string> assert,
+        bool strongName = false,
+        bool referenceAssembly = false,
+        string assemblyAttributes = "",
+        Action<string>? prepareInput = null)
     {
         string toolPath = GetGeneratorPath();
         string temporaryDirectory = Directory.CreateTempSubdirectory("ImplGeneratorTest_").FullName;
 
         try
         {
-            string inputAssemblyPath = CompileInputAssembly(temporaryDirectory, debugInformationFormat, strongName);
+            string inputAssemblyPath = CompileInputAssembly(
+                temporaryDirectory,
+                debugInformationFormat,
+                strongName,
+                referenceAssembly: referenceAssembly,
+                assemblyAttributes: assemblyAttributes);
+            prepareInput?.Invoke(inputAssemblyPath);
+
             string forwarderDirectory = Directory.CreateDirectory(Path.Combine(temporaryDirectory, "forwarder")).FullName;
             string responseFilePath = Path.Combine(temporaryDirectory, "args.rsp");
 
@@ -94,15 +110,23 @@ internal static class ImplGeneratorRunner
     /// Both runs use the same input assembly, but each writes to its own output directory, so the two
     /// results are only equal if the generator is deterministic (rather than because the file was reused).
     /// </remarks>
+    /// <param name="referenceAssembly">Whether to emit a reference-only input assembly.</param>
+    /// <param name="assemblyAttributes">Additional assembly attributes for the input.</param>
+    /// <param name="prepareInput">Optional input preparation after compilation and before running the generator.</param>
     /// <returns>The bytes of the forwarder produced by each of the two runs.</returns>
-    public static (byte[] First, byte[] Second) RunTwice()
+    public static (byte[] First, byte[] Second) RunTwice(bool referenceAssembly = false, string assemblyAttributes = "", Action<string>? prepareInput = null)
     {
         string toolPath = GetGeneratorPath();
         string temporaryDirectory = Directory.CreateTempSubdirectory("ImplGeneratorTest_").FullName;
 
         try
         {
-            string inputAssemblyPath = CompileInputAssembly(temporaryDirectory, DebugInformationFormat.Embedded);
+            string inputAssemblyPath = CompileInputAssembly(
+                temporaryDirectory,
+                debugInformationFormat: referenceAssembly ? null : DebugInformationFormat.Embedded,
+                referenceAssembly: referenceAssembly,
+                assemblyAttributes: assemblyAttributes);
+            prepareInput?.Invoke(inputAssemblyPath);
 
             byte[] Run(string name)
             {
@@ -388,8 +412,15 @@ internal static class ImplGeneratorRunner
     /// <param name="directory">The directory to emit the assembly into.</param>
     /// <param name="debugInformationFormat">The debug information to emit (<see langword="null"/> to emit none).</param>
     /// <param name="strongName">Whether to strong name the input assembly.</param>
+    /// <param name="referenceAssembly">Whether to emit a reference-only input assembly.</param>
+    /// <param name="assemblyAttributes">Additional assembly attributes for the input.</param>
     /// <returns>The full path to the compiled assembly.</returns>
-    private static string CompileInputAssembly(string directory, DebugInformationFormat? debugInformationFormat, bool strongName = false)
+    private static string CompileInputAssembly(
+        string directory,
+        DebugInformationFormat? debugInformationFormat,
+        bool strongName = false,
+        bool referenceAssembly = false,
+        string assemblyAttributes = "")
     {
         string outputPath = Path.Combine(directory, "TestInput.dll");
 
@@ -411,7 +442,7 @@ internal static class ImplGeneratorRunner
         // in a separate syntax tree so it does not interfere with any 'using' directives in the test
         // source (an assembly attribute must precede type declarations but follow 'using' directives).
         SourceText assemblyInfoText = SourceText.From(
-            """[assembly: System.Runtime.Versioning.TargetFramework(".NETCoreApp,Version=v10.0")]""",
+            """[assembly: System.Runtime.Versioning.TargetFramework(".NETCoreApp,Version=v10.0")]""" + "\n" + assemblyAttributes,
             Encoding.UTF8);
 
         SyntaxTree sourceTree = CSharpSyntaxTree.ParseText(sourceText, parseOptions, path: "/_/TestInput.cs");
@@ -453,7 +484,9 @@ internal static class ImplGeneratorRunner
         }
         else
         {
-            result = compilation.Emit(peStream, options: new EmitOptions(debugInformationFormat: DebugInformationFormat.Pdb));
+            result = compilation.Emit(
+                peStream,
+                options: new EmitOptions(metadataOnly: referenceAssembly, includePrivateMembers: !referenceAssembly, debugInformationFormat: DebugInformationFormat.Pdb));
         }
 
         Assert.IsTrue(result.Success, $"Input compilation failed:\n{string.Join("\n", result.Diagnostics)}");

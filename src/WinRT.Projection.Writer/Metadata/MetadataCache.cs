@@ -8,6 +8,7 @@ using System.Linq;
 using System.Runtime.InteropServices;
 using AsmResolver.DotNet;
 using WindowsRuntime.ProjectionWriter.Errors;
+using WindowsRuntime.ProjectionWriter.Helpers;
 
 namespace WindowsRuntime.ProjectionWriter.Metadata;
 
@@ -27,6 +28,9 @@ internal sealed class MetadataCache
 
     /// <summary>Backing field for <see cref="Modules"/>.</summary>
     private readonly List<ModuleDefinition> _modules = [];
+
+    /// <summary>Backing field for <see cref="ActivationFactoryInterfaces"/>.</summary>
+    private readonly Lazy<HashSet<TypeDefinition>> _activationFactoryInterfaces;
 
     /// <summary>
     /// Gets the loaded namespaces, keyed by namespace name. Each value bag holds the
@@ -48,8 +52,17 @@ internal sealed class MetadataCache
 
     private MetadataCache(RuntimeContext runtimeContext)
     {
+        _activationFactoryInterfaces = new Lazy<HashSet<TypeDefinition>>(ComputeActivationFactoryInterfaces);
+
         RuntimeContext = runtimeContext;
     }
+
+    /// <summary>
+    /// Gets the interfaces referenced as activation factory interfaces (ie. through <c>[Activatable]</c>, <c>[Static]</c>, or <c>[Composable]</c>)
+    /// by any runtime class in the loaded metadata. This includes factory interfaces without <c>[ExclusiveTo]</c>, which can't be traced back to
+    /// their class from the interface itself. The set is computed on first use (it can be requested from multiple threads).
+    /// </summary>
+    public HashSet<TypeDefinition> ActivationFactoryInterfaces => _activationFactoryInterfaces.Value;
 
     /// <summary>
     /// Loads the input <c>.winmd</c> files (or directories of <c>.winmd</c> files) into a new metadata cache.
@@ -231,5 +244,29 @@ internal sealed class MetadataCache
     {
         (string ns, string name) = type.Names();
         return Find(ns, name);
+    }
+
+    /// <summary>
+    /// Computes the value for <see cref="ActivationFactoryInterfaces"/>.
+    /// </summary>
+    private HashSet<TypeDefinition> ComputeActivationFactoryInterfaces()
+    {
+        HashSet<TypeDefinition> result = [];
+
+        foreach (NamespaceMembers members in _namespaces.Values)
+        {
+            foreach (TypeDefinition classType in members.Classes)
+            {
+                foreach (KeyValuePair<string, AttributedType> entry in AttributedTypes.Get(classType, this))
+                {
+                    if (entry.Value.Type is { } factoryType)
+                    {
+                        _ = result.Add(factoryType);
+                    }
+                }
+            }
+        }
+
+        return result;
     }
 }

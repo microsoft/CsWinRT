@@ -623,11 +623,14 @@ namespace TestComponentCSharp
         // but projects to the reference type 'System.Type', so it must project as 'Type', not 'Nullable<Type>').
         static Windows.Foundation.IReference<Windows.UI.Xaml.Interop.TypeName> BoxedTypeName{ get; };
         static Windows.Foundation.IReference<Windows.UI.Xaml.Interop.TypeName> RoundtripTypeName(Windows.Foundation.IReference<Windows.UI.Xaml.Interop.TypeName> value);
+        static Object BoxEmptyTypeNameAsObject();
+        static Object BoxInt32TypeNameAsObject();
 
         // 'IReference<HResult>' projects to 'System.Exception' ('HResult' is a Windows Runtime value type but
         // projects to the reference type 'System.Exception', so it must project as 'Exception', not 'Nullable<Exception>').
         static Windows.Foundation.IReference<Windows.Foundation.HResult> BoxedHResult{ get; };
         static Windows.Foundation.IReference<Windows.Foundation.HResult> RoundtripHResult(Windows.Foundation.IReference<Windows.Foundation.HResult> value);
+        static Object BoxHResultAsObject(Int32 value);
 
         // Generic collections of these reference-projected types: 'IVector<IReference<TypeName>>' and
         // 'IVector<IReference<HResult>>' both project to 'IList<Type>' / 'IList<Exception>', which collide
