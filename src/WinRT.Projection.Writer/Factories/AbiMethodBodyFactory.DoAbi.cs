@@ -1,6 +1,8 @@
 // Copyright (c) Microsoft Corporation.
 // Licensed under the MIT License.
 
+using System.Collections.Generic;
+using System.Linq;
 using AsmResolver.DotNet.Signatures;
 using AsmResolver.PE.DotNet.Metadata.Tables;
 using WindowsRuntime.Generator;
@@ -75,6 +77,39 @@ internal static partial class AbiMethodBodyFactory
             MethodSignatureInfo.ReturnNameInfo retNames = sig.GetReturnNameInfo();
             string retParamName = retNames.ValuePointer;
             string retSizeParamName = retNames.SizePointer;
+
+            List<string> outputPointers = [];
+            if (rt is not null)
+            {
+                outputPointers.Add(retParamName);
+                if (returnIsReceiveArrayDoAbi)
+                {
+                    outputPointers.Add(retSizeParamName);
+                }
+            }
+
+            foreach ((_, ParameterInfo parameter) in sig.ParametersByCategory(ParameterCategory.Out))
+            {
+                outputPointers.Add(IdentifierEscaping.EscapeIdentifier(parameter.GetRawName()));
+            }
+
+            foreach ((_, ParameterInfo parameter) in sig.ParametersByCategory(ParameterCategory.ReceiveArray))
+            {
+                string raw = parameter.GetRawName();
+                outputPointers.Add(IdentifierEscaping.EscapeIdentifier(raw));
+                outputPointers.Add($"__{raw}Size");
+            }
+
+            if (outputPointers.Count > 0)
+            {
+                writer.WriteLine(isMultiline: true, $$"""
+                    if ({{string.Join(" || ", outputPointers.Select(static pointer => $"{pointer} is null"))}})
+                    {
+                        return unchecked((int)0x80004003);
+                    }
+
+                    """);
+            }
 
             // The local name for the unmarshalled return value uses the standard pattern
             // of prefixing '__' to the param name. For the default '__return_value__' param

@@ -44,6 +44,11 @@ public static unsafe class IWeakReferenceSourceImpl
     [UnmanagedCallersOnly(CallConvs = [typeof(CallConvMemberFunction)])]
     private static HRESULT GetWeakReference(void* thisPtr, void** weakReference)
     {
+        if (weakReference is null)
+        {
+            return WellKnownErrorCodes.E_POINTER;
+        }
+
         *weakReference = null;
 
         try
