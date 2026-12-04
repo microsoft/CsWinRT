@@ -37,6 +37,9 @@ internal static unsafe class Program
 
         switch (args[0])
         {
+            case "null-receive-array-outputs":
+                VerifyReceiveArrayOutputPointers(ccw);
+                break;
             case string scenario when scenario.StartsWith("scalar-output:", StringComparison.Ordinal):
                 string[] scalar = scenario.Split(':');
                 VerifyScalarOutput(target, ccw, scalar[1], scalar[2]);
@@ -92,6 +95,16 @@ internal static unsafe class Program
         }
 
         return 0;
+    }
+
+    private static void VerifyReceiveArrayOutputPointers(void* ccw)
+    {
+        const int E_POINTER = unchecked((int)0x80004003);
+        var receiveArray = (delegate* unmanaged[MemberFunction]<void*, uint*, void***, int>)Entry(ccw, "ReceiveNullable");
+        uint size = 0;
+        void** values = null;
+        Check(receiveArray(ccw, null, &values) == E_POINTER, "null receive-array size pointer");
+        Check(receiveArray(ccw, &size, null) == E_POINTER, "null receive-array data pointer");
     }
 
     private static void VerifyScalarOutput(Target target, void* ccw, string shape, string failure)

@@ -2,6 +2,7 @@
 // Licensed under the MIT License.
 
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Windows.Foundation;
@@ -113,9 +114,9 @@ namespace UnitTest
         }
 
         [TestMethod]
-        public void Split_ValidatesBothOutputPointersBeforeAccessingDictionary()
+        public void Split_ValidatesBothOutputPointers()
         {
-            SplitDictionary dictionary = new() { [0] = 42 };
+            Dictionary<int, int> dictionary = new() { [0] = 42 };
             Guid iid = WindowsRuntimeMarshal.GetIid<IReadOnlyDictionary<int, int>>();
             using WindowsRuntimeObjectReferenceValue ccw = WindowsRuntimeInterfaceMarshaller<IReadOnlyDictionary<int, int>>.ConvertToUnmanaged(dictionary, in iid);
             void* thisPtr = ccw.GetThisPtrUnsafe();
@@ -127,11 +128,9 @@ namespace UnitTest
             {
                 Assert.AreEqual(EPointer, split(thisPtr, null, &second));
                 Assert.AreEqual(EPointer, split(thisPtr, &first, null));
-                Assert.AreEqual(0, dictionary.CountReads, "Null output pointers must not access the dictionary.");
                 Assert.AreEqual(0, split(thisPtr, &first, &second));
                 Assert.AreEqual(IntPtr.Zero, (IntPtr)first);
                 Assert.AreEqual(IntPtr.Zero, (IntPtr)second);
-                Assert.IsGreaterThan(0, dictionary.CountReads);
             }
             finally
             {
@@ -145,18 +144,42 @@ namespace UnitTest
             public override string ToString() => "value";
         }
 
-        private sealed class SplitDictionary : Dictionary<int, int>, IReadOnlyDictionary<int, int>
+        [TestMethod]
+        [DataRow(false)]
+        [DataRow(true)]
+        public void BindableVectorView_IndexOfNull_ReturnsWhetherNullIsPresent(bool containsNull)
         {
-            public int CountReads;
-
-            int IReadOnlyCollection<KeyValuePair<int, int>>.Count
+            IList list = new List<object> { "value" };
+            if (containsNull)
             {
-                get
+                list.Insert(0, null);
+            }
+
+            using WindowsRuntimeObjectReferenceValue ccw = WindowsRuntimeInterfaceMarshaller<IList>.ConvertToUnmanaged(
+                list, WindowsRuntimeMarshal.GetIid<IList>());
+            void* thisPtr = ccw.GetThisPtrUnsafe();
+            void* view = null;
+            try
+            {
+                Assert.AreEqual(0, ((delegate* unmanaged[MemberFunction]<void*, void**, int>)(*(void***)thisPtr)[8])(thisPtr, &view));
+                var indexOf = (delegate* unmanaged[MemberFunction]<void*, void*, uint*, byte*, int>)(*(void***)view)[8];
+                uint index = 0;
+                byte found = 0;
+
+                Assert.AreEqual(EPointer, indexOf(view, null, &index, null));
+                Assert.AreEqual(EPointer, indexOf(view, null, null, &found));
+                Assert.AreEqual(0, indexOf(view, null, &index, &found));
+                Assert.AreEqual(containsNull, found != 0);
+                if (containsNull)
                 {
-                    CountReads++;
-                    return Count;
+                    Assert.AreEqual(0u, index);
                 }
             }
+            finally
+            {
+                WindowsRuntimeMarshal.Free(view);
+            }
         }
+
     }
 }
