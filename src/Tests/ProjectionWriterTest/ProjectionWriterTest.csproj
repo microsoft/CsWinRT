@@ -74,6 +74,8 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Compile Remove="Resources\TypedWrapperTests.cs" />
+    <EmbeddedResource Include="Resources\TypedWrapperTests.cs" />
     <Compile Remove="Resources\ArrayPropertySetterTests.cs" />
     <EmbeddedResource Include="Resources\ArrayPropertySetterTests.cs" />
     <Compile Remove="Resources\GenericMarshallerTests.cs" />

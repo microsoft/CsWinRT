@@ -266,10 +266,11 @@ internal sealed unsafe class WindowsRuntimeComWrappers : ComWrappers
     /// <param name="externalComObject">Object to import for usage into the .NET runtime.</param>
     /// <param name="objectComWrappersCallback"><inheritdoc cref="ObjectComWrappersCallback" path="/summary/node()"/></param>
     /// <param name="unsealedObjectComWrappersCallback"><inheritdoc cref="UnsealedObjectComWrappersCallback" path="/summary/node()"/></param>
+    /// <param name="uniqueInstance">Whether to bypass the identity cache and create a wrapper using the supplied typed callback.</param>
     /// <returns>The associated managed object, or <see langword="null"/> when the boxed native value projects to <see langword="null"/>.</returns>
     /// <remarks>
     /// <para>
-    /// If a managed object was previously created for the specified <paramref name="externalComObject" />
+    /// Unless <paramref name="uniqueInstance"/> is set, if a managed object was previously created for the specified <paramref name="externalComObject" />
     /// using this <see cref="ComWrappers" /> instance, the previously created object will be returned.
     /// If not, a new one will be created.
     /// </para>
@@ -282,7 +283,8 @@ internal sealed unsafe class WindowsRuntimeComWrappers : ComWrappers
     public object? GetOrCreateObjectForComInstanceUnsafe(
         nint externalComObject,
         WindowsRuntimeObjectComWrappersCallback? objectComWrappersCallback,
-        WindowsRuntimeUnsealedObjectComWrappersCallback? unsealedObjectComWrappersCallback)
+        WindowsRuntimeUnsealedObjectComWrappersCallback? unsealedObjectComWrappersCallback,
+        bool uniqueInstance = false)
     {
         // Save the current state before overwriting it, so that it can be restored below. For a top-level
         // marshalling operation this is all 'null', but it will not be when re-entering this method from a
@@ -298,12 +300,16 @@ internal sealed unsafe class WindowsRuntimeComWrappers : ComWrappers
         UnsealedObjectComWrappersCallback = unsealedObjectComWrappersCallback;
         CreateObjectTargetInterfacePointer = (void*)externalComObject;
 
-        // We always pass no flags, as our implementation will use 'CreatedWrapperFlags' to signal the
-        // appropriate flags back from the marshalling stubs. We do pass a user state so that we can
-        // pick the overload that will actually observe the returned 'CreatedWrapperFlags' value.
+        // We pass no flags on the cached path, as our implementation will use 'CreatedWrapperFlags' to signal
+        // the appropriate flags back from the marshalling stubs. A typed retry only adds 'UniqueInstance' to
+        // bypass the identity cache. We do pass a user state so that we can pick the overload that will actually
+        // observe the returned 'CreatedWrapperFlags' value.
         try
         {
-            object result = GetOrCreateObjectForComInstance(externalComObject, CreateObjectFlags.None, userState: null);
+            object result = GetOrCreateObjectForComInstance(
+                externalComObject,
+                uniqueInstance ? CreateObjectFlags.UniqueInstance : CreateObjectFlags.None,
+                userState: null);
 
             return result is NullPlaceholder ? null : result;
         }
@@ -408,6 +414,13 @@ internal sealed unsafe class WindowsRuntimeComWrappers : ComWrappers
                 // 'QueryInterface' call again from here (because 'CreateObject' only ever gets an 'IUnknown'
                 // object as input). So we can just forward that here directly to the provided callback.
                 return createObjectCallback.CreateObject(interfacePointer, out wrapperFlags);
+            }
+
+            // A typed retry must not select the same incompatible class through its runtime name again
+            if (flags.HasFlag(CreateObjectFlags.UniqueInstance) &&
+                UnsealedObjectComWrappersCallback is { } uniqueObjectCallback)
+            {
+                return uniqueObjectCallback.CreateObject(interfacePointer, out wrapperFlags);
             }
 
             HSTRING className = null;

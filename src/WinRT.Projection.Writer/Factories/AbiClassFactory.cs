@@ -285,7 +285,7 @@ internal static class AbiClassFactory
 
                 public static {{fullProjected}} ConvertToManaged(void* value)
                 {
-                    return ({{fullProjected}}){{(isSealed ? "WindowsRuntimeObjectMarshaller" : "WindowsRuntimeUnsealedObjectMarshaller")}}.ConvertToManaged<{{nameStripped}}ComWrappersCallback>(value);
+                    return {{(isSealed ? "WindowsRuntimeObjectMarshaller" : "WindowsRuntimeUnsealedObjectMarshaller")}}.ConvertToManaged<{{fullProjected}}, {{nameStripped}}ComWrappersCallback>(value);
                 }
             }
 

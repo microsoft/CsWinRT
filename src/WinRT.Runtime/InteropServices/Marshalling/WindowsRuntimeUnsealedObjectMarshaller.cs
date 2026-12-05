@@ -37,4 +37,26 @@ public static unsafe class WindowsRuntimeUnsealedObjectMarshaller
             objectComWrappersCallback: null,
             unsealedObjectComWrappersCallback: WindowsRuntimeUnsealedObjectComWrappersCallback.GetInstance<TCallback>());
     }
+
+    /// <summary>
+    /// Converts a native unsealed runtime class to its projected type, creating a separate wrapper if the cached object has an incompatible type.
+    /// </summary>
+    /// <typeparam name="T">The projected runtime class type.</typeparam>
+    /// <typeparam name="TCallback">The callback that creates a wrapper of type <typeparamref name="T"/>.</typeparam>
+    /// <param name="value">The native default interface pointer to convert to managed.</param>
+    /// <returns>A compatible cached object or a new typed wrapper, or <see langword="null"/> for a null pointer.</returns>
+    public static T? ConvertToManaged<T, TCallback>(void* value)
+        where T : WindowsRuntimeObject
+        where TCallback : IWindowsRuntimeUnsealedObjectComWrappersCallback, allows ref struct
+    {
+        object? result = ConvertToManaged<TCallback>(value);
+
+        return result is null or T
+            ? (T?)result
+            : (T?)WindowsRuntimeComWrappers.Default.GetOrCreateObjectForComInstanceUnsafe(
+                externalComObject: (nint)value,
+                objectComWrappersCallback: null,
+                unsealedObjectComWrappersCallback: WindowsRuntimeUnsealedObjectComWrappersCallback.GetInstance<TCallback>(),
+                uniqueInstance: true);
+    }
 }
