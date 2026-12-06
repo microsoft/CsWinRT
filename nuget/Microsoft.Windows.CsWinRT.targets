@@ -665,6 +665,7 @@ Copyright (C) Microsoft Corporation. All rights reserved.
     <CsWinRTEnableMarshalingTypeValidation Condition="'$(CsWinRTEnableMarshalingTypeValidation)' == ''">false</CsWinRTEnableMarshalingTypeValidation>
     <CsWinRTEnableMarshalingTypeMetadataSupport Condition="'$(CsWinRTEnableMarshalingTypeMetadataSupport)' == ''">true</CsWinRTEnableMarshalingTypeMetadataSupport>
     <CsWinRTEnableDefaultCustomPropertyProviderSupport Condition="'$(CsWinRTEnableDefaultCustomPropertyProviderSupport)' == ''">true</CsWinRTEnableDefaultCustomPropertyProviderSupport>
+    <CsWinRTEnableBuiltInMappedTypeCustomPropertyProviderSupport Condition="'$(CsWinRTEnableBuiltInMappedTypeCustomPropertyProviderSupport)' == ''">false</CsWinRTEnableBuiltInMappedTypeCustomPropertyProviderSupport>
     <CsWinRTSuppressCustomPropertyNotSupportedException Condition="'$(CsWinRTSuppressCustomPropertyNotSupportedException)' == ''">false</CsWinRTSuppressCustomPropertyNotSupportedException>
     <CsWinRTEnableOpaqueRcwMarshalling Condition="'$(CsWinRTEnableOpaqueRcwMarshalling)' == ''">false</CsWinRTEnableOpaqueRcwMarshalling>
 
@@ -715,6 +716,11 @@ Copyright (C) Microsoft Corporation. All rights reserved.
     <!-- CSWINRT_ENABLE_DEFAULT_CUSTOM_PROPERTY_PROVIDER_SUPPORT switch -->
     <RuntimeHostConfigurationOption Include="CSWINRT_ENABLE_DEFAULT_CUSTOM_PROPERTY_PROVIDER_SUPPORT"
                                     Value="$(CsWinRTEnableDefaultCustomPropertyProviderSupport)"
+                                    Trim="true" />
+
+    <!-- CSWINRT_ENABLE_BUILT_IN_MAPPED_TYPE_CUSTOM_PROPERTY_PROVIDER_SUPPORT switch -->
+    <RuntimeHostConfigurationOption Include="CSWINRT_ENABLE_BUILT_IN_MAPPED_TYPE_CUSTOM_PROPERTY_PROVIDER_SUPPORT"
+                                    Value="$(CsWinRTEnableBuiltInMappedTypeCustomPropertyProviderSupport)"
                                     Trim="true" />
 
     <!-- CSWINRT_SUPPRESS_CUSTOM_PROPERTY_NOT_SUPPORTED_EXCEPTION switch -->

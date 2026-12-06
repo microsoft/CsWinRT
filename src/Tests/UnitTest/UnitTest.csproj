@@ -39,6 +39,8 @@
     <CsWinRTEnabled>false</CsWinRTEnabled>
     <PublishAot>true</PublishAot>
     <CheckForOverflowUnderflow>true</CheckForOverflowUnderflow>
+    <!-- Exercise the opt-in CLR property providers for built-in mapped types. -->
+    <CsWinRTEnableBuiltInMappedTypeCustomPropertyProviderSupport>true</CsWinRTEnableBuiltInMappedTypeCustomPropertyProviderSupport>
   </PropertyGroup>
 
   <PropertyGroup Condition="'$(Platform)' == 'x86'">

@@ -80,9 +80,10 @@ public unsafe class BuiltInCustomPropertyProviderTests
     }
 
     [TestMethod]
-    public void ProviderSwitch_PreservesTrackerTargets()
+    public void ProviderSwitches_PreserveTrackerTargetsAndGateProperties()
     {
         bool enabled = !AppContext.TryGetSwitch("CSWINRT_ENABLE_DEFAULT_CUSTOM_PROPERTY_PROVIDER_SUPPORT", out bool configured) || configured;
+        bool builtInEnabled = AppContext.TryGetSwitch("CSWINRT_ENABLE_BUILT_IN_MAPPED_TYPE_CUSTOM_PROPERTY_PROVIDER_SUPPORT", out bool builtInConfigured) && builtInConfigured;
         object[] targets =
         [
             new Uri("https://example.com/"),
@@ -96,14 +97,35 @@ public unsafe class BuiltInCustomPropertyProviderTests
             void* ccw = WindowsRuntimeComWrappersMarshal.GetOrCreateComInterfaceForObject(target, CreateComInterfaceFlags.TrackerSupport);
             nint tracker = 0;
             nint provider = 0;
+            void* name = null;
+            void* property = null;
 
             try
             {
                 Marshal.ThrowExceptionForHR(Marshal.QueryInterface((nint)ccw, in TrackerTargetIid, out tracker));
                 Assert.AreEqual(enabled ? 0 : unchecked((int)0x80004002), Marshal.QueryInterface((nint)ccw, in ProviderIid, out provider));
+
+                if (enabled)
+                {
+                    string propertyName = target switch
+                    {
+                        Uri => nameof(Uri.AbsoluteUri),
+                        NotifyCollectionChangedEventArgs => nameof(NotifyCollectionChangedEventArgs.Action),
+                        _ => "PropertyName"
+                    };
+                    name = HStringMarshaller.ConvertToUnmanaged(propertyName);
+
+                    // Call 'ICustomPropertyProvider.GetCustomProperty' to distinguish CLR lookup from the type-only fallback
+                    int hresult = ((delegate* unmanaged[MemberFunction]<nint, void*, void**, int>)(*(void***)provider)[6])(provider, name, &property);
+
+                    Assert.AreEqual(builtInEnabled ? 0 : unchecked((int)0x80131515), hresult);
+                    Assert.AreEqual(builtInEnabled, property is not null);
+                }
             }
             finally
             {
+                WindowsRuntimeMarshal.Free(property);
+                HStringMarshaller.Free(name);
                 WindowsRuntimeMarshal.Free((void*)provider);
                 WindowsRuntimeMarshal.Free((void*)tracker);
                 WindowsRuntimeMarshal.Free(ccw);

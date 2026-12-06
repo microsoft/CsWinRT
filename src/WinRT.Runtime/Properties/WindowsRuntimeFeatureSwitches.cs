@@ -71,6 +71,11 @@ internal static class WindowsRuntimeFeatureSwitches
     private const string EnableOpaqueRcwMarshallingPropertyName = "CSWINRT_ENABLE_OPAQUE_RCW_MARSHALLING";
 
     /// <summary>
+    /// The configuration property name for <see cref="EnableBuiltInMappedTypeCustomPropertyProviderSupport"/>.
+    /// </summary>
+    private const string EnableBuiltInMappedTypeCustomPropertyProviderSupportPropertyName = "CSWINRT_ENABLE_BUILT_IN_MAPPED_TYPE_CUSTOM_PROPERTY_PROVIDER_SUPPORT";
+
+    /// <summary>
     /// Gets a value indicating whether or not manifest free WinRT activation is supported (defaults to <see langword="true"/>).
     /// </summary>
     [FeatureSwitchDefinition(EnableManifestFreeActivationPropertyName)]
@@ -129,6 +134,12 @@ internal static class WindowsRuntimeFeatureSwitches
     /// </summary>
     [FeatureSwitchDefinition(EnableOpaqueRcwMarshallingPropertyName)]
     public static bool EnableOpaqueRcwMarshalling { get; } = GetConfigurationValue(EnableOpaqueRcwMarshallingPropertyName, defaultValue: false);
+
+    /// <summary>
+    /// Gets a value indicating whether built-in mapped types expose read-only CLR properties when <see cref="EnableDefaultCustomPropertyProviderSupport"/> is also enabled (defaults to <see langword="false"/>).
+    /// </summary>
+    [FeatureSwitchDefinition(EnableBuiltInMappedTypeCustomPropertyProviderSupportPropertyName)]
+    public static bool EnableBuiltInMappedTypeCustomPropertyProviderSupport { get; } = GetConfigurationValue(EnableBuiltInMappedTypeCustomPropertyProviderSupportPropertyName, defaultValue: false);
 
     /// <summary>
     /// Gets a configuration value for a specified property.

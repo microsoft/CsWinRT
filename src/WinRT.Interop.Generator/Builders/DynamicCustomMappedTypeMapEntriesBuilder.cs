@@ -133,9 +133,9 @@ internal static partial class DynamicCustomMappedTypeMapEntriesBuilder
             module: module,
             useWindowsUIXamlProjections: args.UseWindowsUIXamlProjections);
 
-        if (args.EnableDefaultCustomPropertyProviderSupport)
+        if (args.EnableDefaultCustomPropertyProviderSupport && args.EnableBuiltInMappedTypeCustomPropertyProviderSupport)
         {
-            // Match the runtime switch, so disabled providers need no generated descriptor or proxy
+            // Match both runtime switches, so built-in property lookup remains opt-in and fully trimmable
             CustomPropertyType(
                 interopDefinitions: interopDefinitions,
                 interopReferences: interopReferences,

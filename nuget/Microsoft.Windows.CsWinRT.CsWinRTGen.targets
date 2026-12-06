@@ -339,6 +339,7 @@ Copyright (C) Microsoft Corporation. All rights reserved.
       <!-- Regenerate when discovery settings change even if assembly inputs do not -->
       <_RunCsWinRTGeneratorInputsCacheToHash Include="CsWinRTUseWindowsUIXamlProjections=$(CsWinRTUseWindowsUIXamlProjections)" />
       <_RunCsWinRTGeneratorInputsCacheToHash Include="CsWinRTEnableDefaultCustomPropertyProviderSupport=$(CsWinRTEnableDefaultCustomPropertyProviderSupport)" />
+      <_RunCsWinRTGeneratorInputsCacheToHash Include="CsWinRTEnableBuiltInMappedTypeCustomPropertyProviderSupport=$(CsWinRTEnableBuiltInMappedTypeCustomPropertyProviderSupport)" />
       <_RunCsWinRTGeneratorInputsCacheToHash Include="CsWinRTMarshallingMode=$(CsWinRTMarshallingMode)" />
       <_RunCsWinRTGeneratorInputsCacheToHash Include="CsWinRTAnalyzeNetStandardAssemblies=$(CsWinRTAnalyzeNetStandardAssemblies)" />
 
@@ -459,6 +460,7 @@ Copyright (C) Microsoft Corporation. All rights reserved.
       CsWinRTToolsArchitecture="$(CsWinRTToolsArchitecture)"
       UseWindowsUIXamlProjections="$(CsWinRTUseWindowsUIXamlProjections)"
       EnableDefaultCustomPropertyProviderSupport="$(CsWinRTEnableDefaultCustomPropertyProviderSupport)"
+      EnableBuiltInMappedTypeCustomPropertyProviderSupport="$(CsWinRTEnableBuiltInMappedTypeCustomPropertyProviderSupport)"
       MarshallingMode="$(CsWinRTMarshallingMode)"
       AnalyzeNetStandardAssemblies="$(CsWinRTAnalyzeNetStandardAssemblies)"
       MarshallingEnabledAssemblies="@(CsWinRTMarshallingEnabledAssembly)"

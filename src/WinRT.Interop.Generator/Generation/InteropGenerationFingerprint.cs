@@ -164,6 +164,7 @@ internal sealed partial class InteropGenerationFingerprint
         writer.Write(_state.Modules[_args.OutputAssemblyPath].Assembly?.Version.ToString() ?? "");
         writer.Write(_args.UseWindowsUIXamlProjections);
         writer.Write(_args.EnableDefaultCustomPropertyProviderSupport);
+        writer.Write(_args.EnableBuiltInMappedTypeCustomPropertyProviderSupport);
         writer.Write((int)_args.MarshallingMode);
         writer.Write(_args.AnalyzeNetStandardAssemblies);
         writer.Write(_state.HasIidLookupReferences);

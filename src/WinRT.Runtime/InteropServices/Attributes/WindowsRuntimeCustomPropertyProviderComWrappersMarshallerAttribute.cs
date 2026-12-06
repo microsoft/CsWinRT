@@ -13,8 +13,8 @@ namespace WindowsRuntime.InteropServices;
 /// Supplies COM interface tables and cached CLR property lookup for tracker CCWs of built-in mapped reference types.
 /// </summary>
 /// <remarks>
-/// Ordinary value marshalling remains in each type's marshaller. The default custom property provider switch
-/// controls whether tracker CCWs expose <c>ICustomPropertyProvider</c>, without disabling their standard COM interfaces.
+/// Ordinary value marshalling remains in each type's marshaller. Both the default and built-in custom property provider
+/// switches must be enabled to expose CLR properties, without disabling standard COM interfaces when either switch is off.
 /// </remarks>
 [WindowsRuntimeImplementationOnlyMember]
 public abstract unsafe class WindowsRuntimeCustomPropertyProviderComWrappersMarshallerAttribute : WindowsRuntimeComWrappersMarshallerAttribute
@@ -29,7 +29,8 @@ public abstract unsafe class WindowsRuntimeCustomPropertyProviderComWrappersMars
     /// <inheritdoc/>
     public override ComInterfaceEntry* ComputeVtables(out int count)
     {
-        if (WindowsRuntimeFeatureSwitches.EnableDefaultCustomPropertyProviderSupport)
+        if (WindowsRuntimeFeatureSwitches.EnableDefaultCustomPropertyProviderSupport &&
+            WindowsRuntimeFeatureSwitches.EnableBuiltInMappedTypeCustomPropertyProviderSupport)
         {
             count = sizeof(CustomPropertyProviderInterfaceEntries) / sizeof(ComInterfaceEntry);
 

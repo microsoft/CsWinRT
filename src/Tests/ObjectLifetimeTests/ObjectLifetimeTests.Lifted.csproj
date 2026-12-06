@@ -19,6 +19,8 @@
         <WindowsAppSDKSelfContained>true</WindowsAppSDKSelfContained>
         <UseRidGraph>true</UseRidGraph>
         <AppxIncludeWindowsMetadataReferenceFromProjectReferences>false</AppxIncludeWindowsMetadataReferenceFromProjectReferences>
+        <!-- Exercise UriSource CLR property paths through the opt-in built-in provider. -->
+        <CsWinRTEnableBuiltInMappedTypeCustomPropertyProviderSupport>true</CsWinRTEnableBuiltInMappedTypeCustomPropertyProviderSupport>
 
         <!--
           The XAML compiler emits a backing field for every 'x:Name'-d element into the generated
