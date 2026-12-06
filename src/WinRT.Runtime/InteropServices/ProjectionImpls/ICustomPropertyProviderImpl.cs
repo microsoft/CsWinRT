@@ -13,7 +13,7 @@ namespace WindowsRuntime.InteropServices;
 /// The default, type-only <c>ICustomPropertyProvider</c> implementation for managed objects.
 /// </summary>
 [WindowsRuntimeImplementationOnlyMember]
-public static unsafe class ICustomPropertyProviderImpl
+public static unsafe partial class ICustomPropertyProviderImpl
 {
     /// <summary>
     /// The vtable for the type-only <c>ICustomPropertyProvider</c> implementation.

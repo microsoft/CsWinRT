@@ -83,12 +83,18 @@ public static unsafe class UriMarshaller
 /// <summary>
 /// A custom <see cref="WindowsRuntimeComWrappersMarshallerAttribute"/> implementation for <see cref="global::System.Uri"/>.
 /// </summary>
-file sealed unsafe class UriComWrappersMarshallerAttribute : WindowsRuntimeComWrappersMarshallerAttribute
+file sealed unsafe class UriComWrappersMarshallerAttribute : WindowsRuntimeCustomPropertyProviderComWrappersMarshallerAttribute
 {
     /// <inheritdoc/>
     public override void* GetOrCreateComInterfaceForObject(object value)
     {
         return UriRuntimeClassFactory.CreateInstance(((global::System.Uri)value).OriginalString);
+    }
+
+    /// <inheritdoc/>
+    internal override WindowsRuntimeCustomProperty? GetCustomProperty(ReadOnlySpan<char> name)
+    {
+        return UriCustomProperties.Get(name);
     }
 
     /// <inheritdoc/>

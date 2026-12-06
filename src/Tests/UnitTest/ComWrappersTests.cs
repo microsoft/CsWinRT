@@ -21,6 +21,50 @@ namespace UnitTest;
 public unsafe class ComWrappersTests
 {
     [TestMethod]
+    public void Uri_TrackerTargetCcwPreservesNativeValueMarshalling()
+    {
+        Uri original = new("https://example.com/image.png");
+        Guid uriIid = new("9E365E57-48B2-4160-956F-C7385120BBFC");
+        Guid trackerTargetIid = new("64BD43F8-BFEE-4EC4-B7EB-2935158DAE21");
+
+        using var native = WindowsRuntimeObjectMarshaller.ConvertToUnmanaged(original);
+        void* nativePointer = native.GetThisPtrUnsafe();
+        nint nativeUri = 0;
+        void* ccw = null;
+        nint trackerTarget = 0;
+
+        try
+        {
+            Assert.IsFalse(WindowsRuntimeMarshal.TryGetManagedObject(nativePointer, out _));
+            Marshal.ThrowExceptionForHR(Marshal.QueryInterface((nint)nativePointer, in uriIid, out nativeUri));
+            Assert.AreEqual(original, ABI.System.UriMarshaller.ConvertToManaged((void*)nativeUri));
+
+            object managed = WindowsRuntimeObjectMarshaller.ConvertToManaged(nativePointer);
+
+            Assert.IsInstanceOfType<Uri>(managed);
+            Assert.AreEqual(original, managed);
+
+            // Mirrors .NET's 'GetOrCreateTrackerTarget': the second step bypasses custom value marshalling
+            ccw = WindowsRuntimeComWrappersMarshal.GetOrCreateComInterfaceForObject(managed, CreateComInterfaceFlags.TrackerSupport);
+            Marshal.ThrowExceptionForHR(Marshal.QueryInterface((nint)ccw, in trackerTargetIid, out trackerTarget));
+
+            Assert.IsTrue(WindowsRuntimeMarshal.TryGetManagedObject(ccw, out object target));
+            Assert.AreSame(managed, target);
+
+            using var roundTrip = WindowsRuntimeObjectMarshaller.ConvertToUnmanaged(managed);
+
+            Assert.IsFalse(WindowsRuntimeMarshal.TryGetManagedObject(roundTrip.GetThisPtrUnsafe(), out _));
+            Assert.AreEqual(original, WindowsRuntimeObjectMarshaller.ConvertToManaged(roundTrip.GetThisPtrUnsafe()));
+        }
+        finally
+        {
+            WindowsRuntimeMarshal.Free((void*)trackerTarget);
+            WindowsRuntimeMarshal.Free(ccw);
+            WindowsRuntimeMarshal.Free((void*)nativeUri);
+        }
+    }
+
+    [TestMethod]
     [DataRow(false, false)]
     [DataRow(false, true)]
     [DataRow(true, false)]

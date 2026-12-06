@@ -1,6 +1,7 @@
 // Copyright (c) Microsoft Corporation.
 // Licensed under the MIT License.
 
+using System;
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
@@ -52,8 +53,14 @@ public static unsafe class PropertyChangedEventArgsMarshaller
 /// A custom <see cref="WindowsRuntimeComWrappersMarshallerAttribute"/> implementation for <see cref="PropertyChangedEventArgs"/>.
 /// </summary>
 [WindowsRuntimeImplementationOnlyMember]
-public sealed unsafe class PropertyChangedEventArgsComWrappersMarshallerAttribute : WindowsRuntimeComWrappersMarshallerAttribute
+public sealed unsafe class PropertyChangedEventArgsComWrappersMarshallerAttribute : WindowsRuntimeCustomPropertyProviderComWrappersMarshallerAttribute
 {
+    /// <inheritdoc/>
+    internal override WindowsRuntimeCustomProperty? GetCustomProperty(ReadOnlySpan<char> name)
+    {
+        return PropertyChangedEventArgsCustomProperties.Get(name);
+    }
+
     /// <inheritdoc/>
     public override void* GetOrCreateComInterfaceForObject(object value)
     {
