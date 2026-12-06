@@ -2,6 +2,7 @@
 // Licensed under the MIT License.
 
 using System;
+using System.Diagnostics.CodeAnalysis;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using WindowsRuntime.InteropServices.Marshalling;
@@ -15,6 +16,16 @@ namespace WindowsRuntime.InteropServices;
 [WindowsRuntimeImplementationOnlyMember]
 public static unsafe class ICustomPropertyProviderImpl
 {
+    /// <summary>
+    /// Gets whether projection-owned CCWs should expose the default custom property provider.
+    /// </summary>
+    [FeatureSwitchDefinition(WindowsRuntimeFeatureSwitches.EnableDefaultCustomPropertyProviderSupportPropertyName)]
+    public static bool IsEnabled
+    {
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        get => WindowsRuntimeFeatureSwitches.EnableDefaultCustomPropertyProviderSupport;
+    }
+
     /// <summary>
     /// The vtable for the type-only <c>ICustomPropertyProvider</c> implementation.
     /// </summary>

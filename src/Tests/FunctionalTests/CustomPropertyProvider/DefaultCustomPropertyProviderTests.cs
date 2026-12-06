@@ -62,6 +62,45 @@ internal static unsafe partial class DefaultCustomPropertyProviderTests
             CheckProvider(new object(), typeof(object), automaticProvider, expectedString: "System.Object", supportsPropertyLookup: false, hasGeneratedCcw: false,
                 expectedMetadataTypeName: "Object");
 
+            CheckProvider(AsyncStatus.Completed, typeof(AsyncStatus), automaticProvider, expectedString: "Completed", supportsPropertyLookup: false,
+                expectedRuntimeClassName: "Windows.Foundation.IReference`1<Windows.Foundation.AsyncStatus>",
+                expectedMetadataTypeName: "Windows.Foundation.AsyncStatus");
+            CheckProvider((AsyncStatus)42, typeof(AsyncStatus), automaticProvider, expectedString: "42", supportsPropertyLookup: false,
+                expectedRuntimeClassName: "Windows.Foundation.IReference`1<Windows.Foundation.AsyncStatus>",
+                expectedMetadataTypeName: "Windows.Foundation.AsyncStatus");
+            CheckProvider(PropertyType.OtherType, typeof(PropertyType), automaticProvider, expectedString: "OtherType", supportsPropertyLookup: false,
+                expectedRuntimeClassName: "Windows.Foundation.IReference`1<Windows.Foundation.PropertyType>",
+                expectedMetadataTypeName: "Windows.Foundation.PropertyType");
+            CheckProvider(Windows.Foundation.Collections.CollectionChange.ItemInserted, typeof(Windows.Foundation.Collections.CollectionChange),
+                automaticProvider, expectedString: "ItemInserted", supportsPropertyLookup: false,
+                expectedRuntimeClassName: "Windows.Foundation.IReference`1<Windows.Foundation.Collections.CollectionChange>",
+                expectedMetadataTypeName: "Windows.Foundation.Collections.CollectionChange");
+            CheckProvider(Windows.Storage.Streams.InputStreamOptions.Partial | Windows.Storage.Streams.InputStreamOptions.ReadAhead,
+                typeof(Windows.Storage.Streams.InputStreamOptions), automaticProvider, expectedString: "Partial, ReadAhead", supportsPropertyLookup: false,
+                expectedRuntimeClassName: "Windows.Foundation.IReference`1<Windows.Storage.Streams.InputStreamOptions>",
+                expectedMetadataTypeName: "Windows.Storage.Streams.InputStreamOptions");
+            CheckProvider(Windows.Storage.FileAttributes.ReadOnly | Windows.Storage.FileAttributes.Archive, typeof(Windows.Storage.FileAttributes),
+                automaticProvider, expectedString: "ReadOnly, Archive", supportsPropertyLookup: false,
+                expectedRuntimeClassName: "Windows.Foundation.IReference`1<Windows.Storage.FileAttributes>",
+                expectedMetadataTypeName: "Windows.Storage.FileAttributes");
+            CheckProvider(Visibility.Collapsed, typeof(Visibility), automaticProvider, expectedString: "Collapsed", supportsPropertyLookup: false,
+#if TEST_WINUI
+                expectedRuntimeClassName: "Windows.Foundation.IReference`1<Microsoft.UI.Xaml.Visibility>",
+                expectedMetadataTypeName: "Microsoft.UI.Xaml.Visibility");
+#else
+                expectedRuntimeClassName: "Windows.Foundation.IReference`1<Windows.UI.Xaml.Visibility>",
+                expectedMetadataTypeName: "Windows.UI.Xaml.Visibility");
+#endif
+            CheckProvider(System.Collections.Specialized.NotifyCollectionChangedAction.Add, typeof(System.Collections.Specialized.NotifyCollectionChangedAction),
+                automaticProvider, expectedString: "Add", supportsPropertyLookup: false,
+#if TEST_WINUI
+                expectedRuntimeClassName: "Windows.Foundation.IReference`1<Microsoft.UI.Xaml.Interop.NotifyCollectionChangedAction>",
+                expectedMetadataTypeName: "Microsoft.UI.Xaml.Interop.NotifyCollectionChangedAction");
+#else
+                expectedRuntimeClassName: "Windows.Foundation.IReference`1<Windows.UI.Xaml.Interop.NotifyCollectionChangedAction>",
+                expectedMetadataTypeName: "Windows.UI.Xaml.Interop.NotifyCollectionChangedAction");
+#endif
+
             List<string> list = ["value"];
             CheckProvider(list, typeof(List<string>), automaticProvider, expectedString: list.ToString(), supportsPropertyLookup: false,
                 expectedRuntimeClassName: "Windows.Foundation.Collections.IVectorView`1<Windows.Foundation.Collections.IIterable`1<Char>>");
@@ -192,7 +231,7 @@ internal static unsafe partial class DefaultCustomPropertyProviderTests
                 object info = hasGeneratedCcw
                     ? GetMarshallingInfo(null, value.GetType())
                     : GetOpaqueMarshallingInfo(null, value);
-                CheckReadOnlyImageMemory(GetVtableEntries(GetVtableInfo(info)), "COM interface entries");
+                CheckReadOnlyImageMemory(GetVtableEntries(GetVtableInfo(info)), $"COM interface entries for {value.GetType()}");
             }
 
             if (!hasProvider)

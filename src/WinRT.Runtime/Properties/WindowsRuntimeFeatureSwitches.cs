@@ -58,7 +58,7 @@ internal static class WindowsRuntimeFeatureSwitches
     /// <summary>
     /// The configuration property name for <see cref="EnableDefaultCustomPropertyProviderSupport"/>.
     /// </summary>
-    private const string EnableDefaultCustomPropertyProviderSupportPropertyName = "CSWINRT_ENABLE_DEFAULT_CUSTOM_PROPERTY_PROVIDER_SUPPORT";
+    internal const string EnableDefaultCustomPropertyProviderSupportPropertyName = "CSWINRT_ENABLE_DEFAULT_CUSTOM_PROPERTY_PROVIDER_SUPPORT";
 
     /// <summary>
     /// The configuration property name for <see cref="SuppressCustomPropertyNotSupportedException"/>.
