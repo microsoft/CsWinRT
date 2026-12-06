@@ -105,6 +105,59 @@ file static class PointInterfaceEntriesImpl
 }
 
 /// <summary>
+/// The set of <see cref="ComInterfaceEntry"/> values for <see cref="Point"/> with the default custom property provider.
+/// </summary>
+file struct PointWithCustomPropertyProviderInterfaceEntries
+{
+    public ComInterfaceEntry ICustomPropertyProvider;
+    public ComInterfaceEntry IReferenceOfPoint;
+    public ComInterfaceEntry IPropertyValue;
+    public ComInterfaceEntry IStringable;
+    public ComInterfaceEntry IWeakReferenceSource;
+    public ComInterfaceEntry IMarshal;
+    public ComInterfaceEntry IAgileObject;
+    public ComInterfaceEntry IInspectable;
+    public ComInterfaceEntry IUnknown;
+}
+
+/// <summary>
+/// The implementation of <see cref="PointWithCustomPropertyProviderInterfaceEntries"/>.
+/// </summary>
+file static class PointWithCustomPropertyProviderInterfaceEntriesImpl
+{
+    /// <summary>
+    /// The <see cref="PointWithCustomPropertyProviderInterfaceEntries"/> value for <see cref="Point"/>.
+    /// </summary>
+    [FixedAddressValueType]
+    public static readonly PointWithCustomPropertyProviderInterfaceEntries Entries;
+
+    /// <summary>
+    /// Initializes <see cref="Entries"/>.
+    /// </summary>
+    static PointWithCustomPropertyProviderInterfaceEntriesImpl()
+    {
+        Entries.ICustomPropertyProvider.IID = ICustomPropertyProviderImpl.IID;
+        Entries.ICustomPropertyProvider.Vtable = ICustomPropertyProviderImpl.Vtable;
+        Entries.IReferenceOfPoint.IID = WellKnownWindowsInterfaceIIDs.IID_IReferenceOfPoint;
+        Entries.IReferenceOfPoint.Vtable = PointReferenceImpl.Vtable;
+        Entries.IPropertyValue.IID = WellKnownWindowsInterfaceIIDs.IID_IPropertyValue;
+        Entries.IPropertyValue.Vtable = PointPropertyValueImpl.Vtable;
+        Entries.IStringable.IID = WellKnownWindowsInterfaceIIDs.IID_IStringable;
+        Entries.IStringable.Vtable = IStringableImpl.Vtable;
+        Entries.IWeakReferenceSource.IID = WellKnownWindowsInterfaceIIDs.IID_IWeakReferenceSource;
+        Entries.IWeakReferenceSource.Vtable = IWeakReferenceSourceImpl.Vtable;
+        Entries.IMarshal.IID = WellKnownWindowsInterfaceIIDs.IID_IMarshal;
+        Entries.IMarshal.Vtable = IMarshalImpl.Vtable;
+        Entries.IAgileObject.IID = WellKnownWindowsInterfaceIIDs.IID_IAgileObject;
+        Entries.IAgileObject.Vtable = IAgileObjectImpl.Vtable;
+        Entries.IInspectable.IID = WellKnownWindowsInterfaceIIDs.IID_IInspectable;
+        Entries.IInspectable.Vtable = IInspectableImpl.Vtable;
+        Entries.IUnknown.IID = WellKnownWindowsInterfaceIIDs.IID_IUnknown;
+        Entries.IUnknown.Vtable = IUnknownImpl.Vtable;
+    }
+}
+
+/// <summary>
 /// A custom <see cref="WindowsRuntimeComWrappersMarshallerAttribute"/> implementation for <see cref="Point"/>.
 /// </summary>
 internal sealed unsafe class PointComWrappersMarshallerAttribute : WindowsRuntimeComWrappersMarshallerAttribute
@@ -118,6 +171,13 @@ internal sealed unsafe class PointComWrappersMarshallerAttribute : WindowsRuntim
     /// <inheritdoc/>
     public override ComInterfaceEntry* ComputeVtables(out int count)
     {
+        if (WindowsRuntimeFeatureSwitches.EnableDefaultCustomPropertyProviderSupport)
+        {
+            count = sizeof(PointWithCustomPropertyProviderInterfaceEntries) / sizeof(ComInterfaceEntry);
+
+            return (ComInterfaceEntry*)Unsafe.AsPointer(in PointWithCustomPropertyProviderInterfaceEntriesImpl.Entries);
+        }
+
         count = sizeof(PointInterfaceEntries) / sizeof(ComInterfaceEntry);
 
         return (ComInterfaceEntry*)Unsafe.AsPointer(in PointInterfaceEntriesImpl.Entries);

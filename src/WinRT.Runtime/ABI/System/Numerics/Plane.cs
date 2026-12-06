@@ -120,6 +120,59 @@ file static class PlaneInterfaceEntriesImpl
 }
 
 /// <summary>
+/// The set of <see cref="ComInterfaceEntry"/> values for <see cref="global::System.Numerics.Plane"/> with the default custom property provider.
+/// </summary>
+file struct PlaneWithCustomPropertyProviderInterfaceEntries
+{
+    public ComInterfaceEntry ICustomPropertyProvider;
+    public ComInterfaceEntry IReferenceOfPlane;
+    public ComInterfaceEntry IPropertyValue;
+    public ComInterfaceEntry IStringable;
+    public ComInterfaceEntry IWeakReferenceSource;
+    public ComInterfaceEntry IMarshal;
+    public ComInterfaceEntry IAgileObject;
+    public ComInterfaceEntry IInspectable;
+    public ComInterfaceEntry IUnknown;
+}
+
+/// <summary>
+/// The implementation of <see cref="PlaneWithCustomPropertyProviderInterfaceEntries"/>.
+/// </summary>
+file static class PlaneWithCustomPropertyProviderInterfaceEntriesImpl
+{
+    /// <summary>
+    /// The <see cref="PlaneWithCustomPropertyProviderInterfaceEntries"/> value for <see cref="global::System.Numerics.Plane"/>.
+    /// </summary>
+    [FixedAddressValueType]
+    public static readonly PlaneWithCustomPropertyProviderInterfaceEntries Entries;
+
+    /// <summary>
+    /// Initializes <see cref="Entries"/>.
+    /// </summary>
+    static PlaneWithCustomPropertyProviderInterfaceEntriesImpl()
+    {
+        Entries.ICustomPropertyProvider.IID = ICustomPropertyProviderImpl.IID;
+        Entries.ICustomPropertyProvider.Vtable = ICustomPropertyProviderImpl.Vtable;
+        Entries.IReferenceOfPlane.IID = WellKnownWindowsInterfaceIIDs.IID_IReferenceOfPlane;
+        Entries.IReferenceOfPlane.Vtable = PlaneReferenceImpl.Vtable;
+        Entries.IPropertyValue.IID = WellKnownWindowsInterfaceIIDs.IID_IPropertyValue;
+        Entries.IPropertyValue.Vtable = IPropertyValueImpl.OtherTypeVtable;
+        Entries.IStringable.IID = WellKnownWindowsInterfaceIIDs.IID_IStringable;
+        Entries.IStringable.Vtable = IStringableImpl.Vtable;
+        Entries.IWeakReferenceSource.IID = WellKnownWindowsInterfaceIIDs.IID_IWeakReferenceSource;
+        Entries.IWeakReferenceSource.Vtable = IWeakReferenceSourceImpl.Vtable;
+        Entries.IMarshal.IID = WellKnownWindowsInterfaceIIDs.IID_IMarshal;
+        Entries.IMarshal.Vtable = IMarshalImpl.Vtable;
+        Entries.IAgileObject.IID = WellKnownWindowsInterfaceIIDs.IID_IAgileObject;
+        Entries.IAgileObject.Vtable = IAgileObjectImpl.Vtable;
+        Entries.IInspectable.IID = WellKnownWindowsInterfaceIIDs.IID_IInspectable;
+        Entries.IInspectable.Vtable = IInspectableImpl.Vtable;
+        Entries.IUnknown.IID = WellKnownWindowsInterfaceIIDs.IID_IUnknown;
+        Entries.IUnknown.Vtable = IUnknownImpl.Vtable;
+    }
+}
+
+/// <summary>
 /// A custom <see cref="WindowsRuntimeComWrappersMarshallerAttribute"/> implementation for <see cref="global::System.Numerics.Plane"/>.
 /// </summary>
 internal sealed unsafe class PlaneComWrappersMarshallerAttribute : WindowsRuntimeComWrappersMarshallerAttribute
@@ -133,6 +186,13 @@ internal sealed unsafe class PlaneComWrappersMarshallerAttribute : WindowsRuntim
     /// <inheritdoc/>
     public override ComInterfaceEntry* ComputeVtables(out int count)
     {
+        if (WindowsRuntimeFeatureSwitches.EnableDefaultCustomPropertyProviderSupport)
+        {
+            count = sizeof(PlaneWithCustomPropertyProviderInterfaceEntries) / sizeof(ComInterfaceEntry);
+
+            return (ComInterfaceEntry*)Unsafe.AsPointer(in PlaneWithCustomPropertyProviderInterfaceEntriesImpl.Entries);
+        }
+
         count = sizeof(PlaneInterfaceEntries) / sizeof(ComInterfaceEntry);
 
         return (ComInterfaceEntry*)Unsafe.AsPointer(in PlaneInterfaceEntriesImpl.Entries);

@@ -356,7 +356,7 @@ internal static class StructEnumMarshallerFactory
             void WriteInterfaceEntriesImplementation(bool withCustomPropertyProvider)
             {
                 string interfaceEntriesType = withCustomPropertyProvider
-                    ? "EnumWithCustomPropertyProviderInterfaceEntries"
+                    ? "ReferenceWithCustomPropertyProviderInterfaceEntries"
                     : "ReferenceInterfaceEntries";
                 string implementationName = withCustomPropertyProvider
                     ? $"{nameStripped}WithCustomPropertyProviderInterfaceEntriesImpl"
@@ -406,17 +406,14 @@ internal static class StructEnumMarshallerFactory
 
             WriteInterfaceEntriesImplementation(withCustomPropertyProvider: false);
 
-            if (isEnum)
-            {
-                WriteInterfaceEntriesImplementation(withCustomPropertyProvider: true);
-            }
-
             // is NOT emitted for STRUCTS (the attribute is supplied by cswinrtgen instead). Enums
             // and other types still emit it from write_abi_enum/etc.
             if (context.Settings.Component && kind == TypeKind.Struct)
             {
                 return;
             }
+
+            WriteInterfaceEntriesImplementation(withCustomPropertyProvider: true);
 
             // ComWrappersMarshallerAttribute (full body). The CreateObject body differs by struct
             // shape: complex (non-blittable) structs round-trip through the per-field Marshaller's
@@ -446,22 +443,6 @@ internal static class StructEnumMarshallerFactory
                 }
             }
 
-            void WriteDefaultCustomPropertyProviderSelection(IndentedTextWriter writer)
-            {
-                if (isEnum)
-                {
-                    // Keep the switch outside the initializers so ILC can preinitialize both complete tables
-                    writer.WriteLine(isMultiline: true, $$"""
-                        if (global::WindowsRuntime.InteropServices.ICustomPropertyProviderImpl.IsEnabled)
-                        {
-                            count = sizeof(EnumWithCustomPropertyProviderInterfaceEntries) / sizeof(ComInterfaceEntry);
-                            return (ComInterfaceEntry*)Unsafe.AsPointer(in {{nameStripped}}WithCustomPropertyProviderInterfaceEntriesImpl.Entries);
-                        }
-
-                        """);
-                }
-            }
-
             writer.WriteLine(isMultiline: true, $$"""
                 internal sealed unsafe class {{nameStripped}}ComWrappersMarshallerAttribute : WindowsRuntimeComWrappersMarshallerAttribute
                 {
@@ -472,7 +453,12 @@ internal static class StructEnumMarshallerFactory
                 
                     public override ComInterfaceEntry* ComputeVtables(out int count)
                     {
-                        {{WriteDefaultCustomPropertyProviderSelection}}
+                        if (global::WindowsRuntime.InteropServices.ICustomPropertyProviderImpl.IsEnabled)
+                        {
+                            count = sizeof(ReferenceWithCustomPropertyProviderInterfaceEntries) / sizeof(ComInterfaceEntry);
+                            return (ComInterfaceEntry*)Unsafe.AsPointer(in {{nameStripped}}WithCustomPropertyProviderInterfaceEntriesImpl.Entries);
+                        }
+
                         count = sizeof(ReferenceInterfaceEntries) / sizeof(ComInterfaceEntry);
                         return (ComInterfaceEntry*)Unsafe.AsPointer(in {{nameStripped}}InterfaceEntriesImpl.Entries);
                     }

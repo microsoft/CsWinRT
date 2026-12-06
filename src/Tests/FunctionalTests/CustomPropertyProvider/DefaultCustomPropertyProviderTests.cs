@@ -3,6 +3,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Numerics;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
@@ -101,6 +102,29 @@ internal static unsafe partial class DefaultCustomPropertyProviderTests
                 expectedMetadataTypeName: "Windows.UI.Xaml.Interop.NotifyCollectionChangedAction");
 #endif
 
+            CheckStructProvider(new Windows.Foundation.Numerics.Rational(1, 2), automaticProvider, "Windows.Foundation.Numerics.Rational");
+            CheckStructProvider(new Windows.Storage.AccessCache.AccessListEntry("token", "metadata"), automaticProvider, "Windows.Storage.AccessCache.AccessListEntry");
+            CheckStructProvider(new GridLength(2, GridUnitType.Star), automaticProvider,
+#if TEST_WINUI
+                "Microsoft.UI.Xaml.GridLength");
+#else
+                "Windows.UI.Xaml.GridLength");
+#endif
+            CheckStructProvider(new Point(1, 2), automaticProvider, "Windows.Foundation.Point");
+            CheckStructProvider(new Size(3, 4), automaticProvider, "Windows.Foundation.Size");
+            CheckStructProvider(new Rect(1, 2, 3, 4), automaticProvider, "Windows.Foundation.Rect");
+            CheckStructProvider(DateTimeOffset.UnixEpoch, automaticProvider, "Windows.Foundation.DateTime");
+            CheckStructProvider(TimeSpan.FromSeconds(1), automaticProvider, "Windows.Foundation.TimeSpan");
+            CheckStructProvider(new EventRegistrationToken(1), automaticProvider, "WindowsRuntime.InteropServices.EventRegistrationToken",
+                runtimeClassName: "Windows.Foundation.IReference`1<Windows.Foundation.EventRegistrationToken>");
+            CheckStructProvider(Matrix3x2.Identity, automaticProvider, "Windows.Foundation.Numerics.Matrix3x2");
+            CheckStructProvider(Matrix4x4.Identity, automaticProvider, "Windows.Foundation.Numerics.Matrix4x4");
+            CheckStructProvider(new Plane(Vector3.UnitX, 1), automaticProvider, "Windows.Foundation.Numerics.Plane");
+            CheckStructProvider(Quaternion.Identity, automaticProvider, "Windows.Foundation.Numerics.Quaternion");
+            CheckStructProvider(Vector2.One, automaticProvider, "Windows.Foundation.Numerics.Vector2");
+            CheckStructProvider(Vector3.One, automaticProvider, "Windows.Foundation.Numerics.Vector3");
+            CheckStructProvider(Vector4.One, automaticProvider, "Windows.Foundation.Numerics.Vector4");
+
             List<string> list = ["value"];
             CheckProvider(list, typeof(List<string>), automaticProvider, expectedString: list.ToString(), supportsPropertyLookup: false,
                 expectedRuntimeClassName: "Windows.Foundation.Collections.IVectorView`1<Windows.Foundation.Collections.IIterable`1<Char>>");
@@ -121,6 +145,7 @@ internal static unsafe partial class DefaultCustomPropertyProviderTests
                 expectedMetadataTypeName: "Windows.Foundation.EventHandler`1<String>");
 
             CheckProvider(new ExplicitNonXamlProvider(), typeof(ExplicitNonXamlProvider), hasProvider: true, hasProperties: true);
+            CheckProvider(new ExplicitValueProvider(), typeof(ExplicitValueProvider), hasProvider: true, hasProperties: true, expectedString: "value provider");
             CheckProvider(new InheritedNonXamlProvider(), typeof(ExplicitNonXamlProvider), hasProvider: true, hasProperties: true);
             CheckProvider(RuntimeHelpers.GetUninitializedObject(typeof(ExplicitProviderDependencyObject)), typeof(ExplicitProviderDependencyObject), hasProvider: true);
             CheckProvider(RuntimeHelpers.GetUninitializedObject(typeof(InheritedExplicitProviderDependencyObject)), typeof(ExplicitProviderDependencyObject), hasProvider: true);
@@ -146,6 +171,13 @@ internal static unsafe partial class DefaultCustomPropertyProviderTests
 
             return 120;
         }
+    }
+
+    private static void CheckStructProvider(object value, bool hasProvider, string metadataTypeName, string runtimeClassName = null)
+    {
+        CheckProvider(value, value.GetType(), hasProvider, expectedString: value.ToString(), supportsPropertyLookup: false,
+            expectedRuntimeClassName: runtimeClassName ?? $"Windows.Foundation.IReference`1<{metadataTypeName}>",
+            expectedMetadataTypeName: metadataTypeName);
     }
 
     private static void CheckProvider(
@@ -217,7 +249,7 @@ internal static unsafe partial class DefaultCustomPropertyProviderTests
             {
                 UIElement => ControlRuntimeClassName,
                 StringableDependencyObject or NonXamlObject or NonXamlValue => "Windows.Foundation.IStringable",
-                ExplicitProviderDependencyObject or ExplicitNonXamlProvider => ProviderRuntimeClassName,
+                ExplicitProviderDependencyObject or ExplicitNonXamlProvider or ExplicitValueProvider => ProviderRuntimeClassName,
                 ApplicationProbe => ApplicationRuntimeClassName,
                 _ => "Object"
             });
@@ -516,6 +548,15 @@ internal static unsafe partial class DefaultCustomPropertyProviderTests
     }
 
     private sealed class InheritedNonXamlProvider : ExplicitNonXamlProvider;
+
+    [GeneratedCustomPropertyProvider(["Included"], [typeof(int)])]
+    private partial struct ExplicitValueProvider
+    {
+        public int Included => 42;
+        public int Excluded => 43;
+        public int this[int index] => index;
+        public override string ToString() => "value provider";
+    }
 
     private class FrameworkElementProbe : FrameworkElement
     {

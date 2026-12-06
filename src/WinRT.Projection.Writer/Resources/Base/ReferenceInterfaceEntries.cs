@@ -24,7 +24,7 @@ internal struct ReferenceInterfaceEntries
 }
 
 [StructLayout(LayoutKind.Sequential)]
-internal struct EnumWithCustomPropertyProviderInterfaceEntries
+internal struct ReferenceWithCustomPropertyProviderInterfaceEntries
 {
     public ComInterfaceEntry ICustomPropertyProvider;
     public ComInterfaceEntry IReferenceValue;
