@@ -84,23 +84,18 @@ public static class IListAdapter<T>
     /// <see href="https://learn.microsoft.com/uwp/api/windows.foundation.collections.ivector-1.indexof"/>
     public static bool IndexOf(IList<T> list, T value, out uint index)
     {
-        int count = list.Count;
+        int result = list.IndexOf(value);
 
-        // Scan the list and look for the target item
-        for (int i = 0; i < count; i++)
+        if (result == -1)
         {
-            if (EqualityComparer<T>.Default.Equals(value, list[i]))
-            {
-                index = (uint)i;
+            index = 0;
 
-                return true;
-            }
+            return false;
         }
 
-        // Same as 'IndexOf' for 'IReadOnlyList<T>', see notes there
-        index = 0;
+        index = (uint)result;
 
-        return false;
+        return true;
     }
 
     /// <summary>
