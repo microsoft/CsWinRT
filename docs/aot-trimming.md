@@ -29,7 +29,7 @@ Feature switches are set as MSBuild properties in your project file:
 | `CsWinRTEnableXamlTypeMarshalling` | `true` | Enables type marshalling support. |
 | `CsWinRTEnableMarshalingTypeMetadataSupport` | `true` | Enables using `MarshalingType` as part of marshaling optimizations. |
 | `CsWinRTEnableMarshalingTypeValidation` | `false` | Validates the `MarshalingType` to determine whether the metadata is the same as the implementation. |
-| `CsWinRTEnableDefaultCustomPropertyProviderSupport` | `true` | Enables the default, type-only `ICustomPropertyProvider` for managed objects. Also required for built-in CLR property lookup. Explicit providers are unaffected. |
+| `CsWinRTEnableDefaultCustomPropertyProviderSupport` | `true` | Adds a default, type-only `ICustomPropertyProvider` to generated managed CCWs and the runtime's shared opaque-object CCW, without replacing explicit providers. |
 | `CsWinRTEnableBuiltInMappedTypeCustomPropertyProviderSupport` | `false` | Enables read-only CLR property lookup for supported built-in mapped types when `CsWinRTEnableDefaultCustomPropertyProviderSupport` is also enabled. |
 | `CsWinRTSuppressCustomPropertyNotSupportedException` | `false` | Returns null instead of reporting `NotSupportedException` when the default provider cannot supply a property or indexer. |
 | `CsWinRTEnableOpaqueRcwMarshalling` | `false` | Allows projected runtime class instances (RCWs) that are not native-exposed to be marshalled to native code as opaque CCWs, instead of reporting `NotSupportedException`. |
