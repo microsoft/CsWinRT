@@ -118,6 +118,12 @@ public sealed class RunCsWinRTInteropGenerator : ToolTask
     public bool EnableDefaultCustomPropertyProviderSupport { get; set; } = true;
 
     /// <summary>
+    /// Gets or sets whether to emit built-in CLR property descriptors when default custom property provider support is also enabled.
+    /// </summary>
+    /// <remarks>If not set, it will default to <see langword="false"/>.</remarks>
+    public bool EnableBuiltInMappedTypeCustomPropertyProviderSupport { get; set; }
+
+    /// <summary>
     /// Gets or sets the marshalling mode, controlling which assemblies are analyzed to discover
     /// user-defined/CCW/generic types (one of <c>"all"</c>, <c>"minimal"</c>, or <c>"strict"</c>).
     /// </summary>
@@ -398,6 +404,7 @@ public sealed class RunCsWinRTInteropGenerator : ToolTask
         AppendResponseFileOptionalCommand(args, "--log-directory", LogDirectory);
         AppendResponseFileCommand(args, "--use-windows-ui-xaml-projections", UseWindowsUIXamlProjections.ToString());
         AppendResponseFileCommand(args, "--enable-default-custom-property-provider-support", EnableDefaultCustomPropertyProviderSupport.ToString());
+        AppendResponseFileCommand(args, "--enable-built-in-mapped-type-custom-property-provider-support", EnableBuiltInMappedTypeCustomPropertyProviderSupport.ToString());
         AppendResponseFileCommand(args, "--marshalling-mode", MarshallingMode);
         AppendResponseFileCommand(args, "--analyze-net-standard-assemblies", AnalyzeNetStandardAssemblies.ToString());
         AppendResponseFileOptionalCommand(args, "--marshalling-enabled-assembly-names", MarshallingEnabledAssemblies);

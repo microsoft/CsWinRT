@@ -1,6 +1,7 @@
 // Copyright (c) Microsoft Corporation.
 // Licensed under the MIT License.
 
+using System;
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
@@ -83,8 +84,14 @@ public static unsafe class DataErrorsChangedEventArgsMarshaller
 /// <summary>
 /// A custom <see cref="WindowsRuntimeComWrappersMarshallerAttribute"/> implementation for <see cref="global::System.ComponentModel.DataErrorsChangedEventArgs"/>.
 /// </summary>
-file sealed unsafe class DataErrorsChangedEventArgsComWrappersMarshallerAttribute : WindowsRuntimeComWrappersMarshallerAttribute
+file sealed unsafe class DataErrorsChangedEventArgsComWrappersMarshallerAttribute : WindowsRuntimeCustomPropertyProviderComWrappersMarshallerAttribute
 {
+    /// <inheritdoc/>
+    internal override WindowsRuntimeCustomProperty? GetCustomProperty(ReadOnlySpan<char> name)
+    {
+        return DataErrorsChangedEventArgsCustomProperties.Get(name);
+    }
+
     /// <inheritdoc/>
     public override void* GetOrCreateComInterfaceForObject(object value)
     {

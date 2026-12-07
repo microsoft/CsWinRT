@@ -56,6 +56,12 @@ internal sealed class InteropGeneratorArgs : IGeneratorArgs
     [DefaultValue(true)]
     public bool EnableDefaultCustomPropertyProviderSupport { get; init; }
 
+    /// <summary>Gets whether to emit built-in CLR property descriptors when default custom property provider support is also enabled.</summary>
+    /// <remarks>Defaults to <see langword="false"/> when not specified in the response file.</remarks>
+    [CommandLineArgumentName("--enable-built-in-mapped-type-custom-property-provider-support")]
+    [DefaultValue(false)]
+    public bool EnableBuiltInMappedTypeCustomPropertyProviderSupport { get; init; }
+
     /// <summary>Gets the marshalling mode, controlling which assemblies are analyzed to discover user-defined/CCW/generic types.</summary>
     /// <remarks>Defaults to <see cref="CsWinRTMarshallingMode.Minimal"/> when not specified in the response file.</remarks>
     [CommandLineArgumentName("--marshalling-mode")]

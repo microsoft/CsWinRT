@@ -14,6 +14,7 @@ using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Data;
 using Microsoft.UI.Xaml.Markup;
 using Microsoft.UI.Xaml.Media;
+using Microsoft.UI.Xaml.Media.Imaging;
 using Microsoft.UI.Xaml.Shapes;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Microsoft.VisualStudio.TestTools.UnitTesting.Logging;
@@ -205,6 +206,35 @@ namespace ObjectLifetimeTests
                     Assert.IsNull(references.Handler.Target);
                 })
                 .Run();
+        }
+
+        [TestMethod]
+        public void UriPropertyPathsUseClrCustomProperties()
+        {
+            _asyncQueue.CallFromUIThread(() =>
+            {
+                Uri uri = new("ms-appx:///Images/StoreLogo.png");
+                BitmapImage image = new(uri);
+                (string Name, string Value)[] properties =
+                [
+                    (nameof(Uri.AbsoluteUri), uri.AbsoluteUri),
+                    (nameof(Uri.OriginalString), uri.OriginalString),
+                    (nameof(Uri.Scheme), uri.Scheme),
+                    (nameof(Uri.AbsolutePath), uri.AbsolutePath)
+                ];
+
+                foreach (var property in properties)
+                {
+                    TextBlock target = new();
+                    target.SetBinding(TextBlock.TextProperty, new Binding
+                    {
+                        Source = image,
+                        Path = new PropertyPath($"UriSource.{property.Name}")
+                    });
+
+                    Assert.AreEqual(property.Value, target.Text, property.Name);
+                }
+            }).Run();
         }
 
         [TestMethod]

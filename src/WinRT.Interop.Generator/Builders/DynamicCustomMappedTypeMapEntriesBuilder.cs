@@ -132,6 +132,16 @@ internal static partial class DynamicCustomMappedTypeMapEntriesBuilder
             interopReferences: interopReferences,
             module: module,
             useWindowsUIXamlProjections: args.UseWindowsUIXamlProjections);
+
+        if (args.EnableDefaultCustomPropertyProviderSupport && args.EnableBuiltInMappedTypeCustomPropertyProviderSupport)
+        {
+            // Match both runtime switches, so built-in property lookup remains opt-in and fully trimmable
+            CustomPropertyType(
+                interopDefinitions: interopDefinitions,
+                interopReferences: interopReferences,
+                module: module,
+                useWindowsUIXamlProjections: args.UseWindowsUIXamlProjections);
+        }
     }
 
     /// <summary>
@@ -365,6 +375,63 @@ internal static partial class DynamicCustomMappedTypeMapEntriesBuilder
             metadataTypeMapProxyType: proxyType.ToTypeSignature(),
             interfaceTypeMapSourceType: trimTarget,
             interfaceTypeMapProxyType: interfaceImplType.ToTypeSignature(),
+            interopReferences: interopReferences,
+            module: module);
+    }
+
+    /// <summary>
+    /// Emits the built-in property descriptor type and its ComWrappers proxy with a XAML-mode-specific runtime class name.
+    /// </summary>
+    /// <param name="interopDefinitions">The <see cref="InteropDefinitions"/> instance to use.</param>
+    /// <param name="interopReferences">The <see cref="InteropReferences"/> instance to use.</param>
+    /// <param name="module">The module that will contain the descriptor and proxy types.</param>
+    /// <param name="useWindowsUIXamlProjections">Whether to use <c>Windows.UI.Xaml</c> projections.</param>
+    private static void CustomPropertyType(
+        InteropDefinitions interopDefinitions,
+        InteropReferences interopReferences,
+        ModuleDefinition module,
+        bool useWindowsUIXamlProjections)
+    {
+        TypeSignature sourceType = interopReferences.WindowsRuntimeModule.CreateTypeReference(
+            ns: "WindowsRuntime.InteropServices"u8,
+            name: "WindowsRuntimeCustomProperty"u8).ToReferenceTypeSignature();
+
+        // Define the concrete descriptor type in 'WinRT.Interop.dll', where it can implement the projected 'ICustomProperty'
+        // interfaces without introducing a dependency from the runtime to the XAML projections.
+        TypeDefinition descriptorType = CustomPropertyDescriptor(sourceType, interopDefinitions, interopReferences, module);
+
+        // The native runtime class name depends on the XAML mode, so it cannot be fixed in the runtime.
+        // Keep it on a separate proxy, while reusing the runtime's shared native descriptor marshaller.
+        InteropTypeDefinitionBuilder.Proxy(
+            ns: InteropUtf8NameFactory.TypeNamespace(sourceType, interopReferences.RuntimeContext),
+            name: InteropUtf8NameFactory.TypeName(sourceType, interopDefinitions, "Proxy"),
+            mappedMetadata: null,
+            runtimeClassName: useWindowsUIXamlProjections
+                ? "Windows.UI.Xaml.Data.ICustomProperty"
+                : "Microsoft.UI.Xaml.Data.ICustomProperty",
+            metadataTypeName: null,
+            mappedType: null,
+            referenceType: null,
+            comWrappersMarshallerAttributeType: GetMarshallerAttributeType(sourceType, interopReferences),
+            interopReferences: interopReferences,
+            module: module,
+            proxyType: out TypeDefinition proxyType);
+
+        // Associate the concrete type, not its abstract runtime base, because ComWrappers looks up the
+        // actual object's type. These descriptors are managed objects returned through their own CCWs,
+        // not native objects reconstructed by class name, so they need no external runtime-name lookup.
+        // Their CLR interface implementations also require no dynamic interface casting or metadata map.
+        InteropTypeDefinitionBuilder.TypeMapAttributes(
+            runtimeClassName: null,
+            metadataTypeName: null,
+            externalTypeMapTargetType: null,
+            externalTypeMapTrimTargetType: null,
+            marshallingTypeMapSourceType: descriptorType.ToTypeSignature(),
+            marshallingTypeMapProxyType: proxyType.ToTypeSignature(),
+            metadataTypeMapSourceType: null,
+            metadataTypeMapProxyType: null,
+            interfaceTypeMapSourceType: null,
+            interfaceTypeMapProxyType: null,
             interopReferences: interopReferences,
             module: module);
     }

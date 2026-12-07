@@ -148,8 +148,14 @@ public static unsafe class NotifyCollectionChangedEventArgsMarshaller
 /// A custom <see cref="WindowsRuntimeComWrappersMarshallerAttribute"/> implementation for <see cref="NotifyCollectionChangedEventArgs"/>.
 /// </summary>
 [WindowsRuntimeImplementationOnlyMember]
-public sealed unsafe class NotifyCollectionChangedEventArgsComWrappersMarshallerAttribute : WindowsRuntimeComWrappersMarshallerAttribute
+public sealed unsafe class NotifyCollectionChangedEventArgsComWrappersMarshallerAttribute : WindowsRuntimeCustomPropertyProviderComWrappersMarshallerAttribute
 {
+    /// <inheritdoc/>
+    internal override WindowsRuntimeCustomProperty? GetCustomProperty(ReadOnlySpan<char> name)
+    {
+        return NotifyCollectionChangedEventArgsCustomProperties.Get(name);
+    }
+
     /// <inheritdoc/>
     public override void* GetOrCreateComInterfaceForObject(object value)
     {
