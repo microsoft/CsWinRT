@@ -493,7 +493,11 @@ Copyright (C) Microsoft Corporation. All rights reserved.
     <_CsWinRTGeneratorLogPath Condition="'$(CsWinRTGeneratorLogDirectory)' != ''">$([MSBuild]::NormalizePath('$(MSBuildProjectDirectory)', '$(CsWinRTGeneratorLogDirectory)', 'interop-log.json'))</_CsWinRTGeneratorLogPath>
   </PropertyGroup>
 
-  <!-- Collect inputs after projection generation, but before the interop target's up-to-date check -->
+  <!--
+    Collect inputs after projection generation, but before the interop target's up-to-date check.
+    Hash these separately from the shared property cache: the inputs include projection outputs,
+    and implementation reference-set changes should not unnecessarily invalidate projection generation.
+  -->
   <Target Name="_CsWinRTComputeInteropGenInputs"
           DependsOnTargets="_CsWinRTResolveGeneratorInputs;_RunCsWinRTMergedProjectionGenerator;_RunCsWinRTComponentProjectionGenerator">
 
