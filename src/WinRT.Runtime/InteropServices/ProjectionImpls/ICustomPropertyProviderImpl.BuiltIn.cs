@@ -13,6 +13,18 @@ namespace WindowsRuntime.InteropServices;
 public static unsafe partial class ICustomPropertyProviderImpl
 {
     /// <summary>
+    /// Gets the shared COM interface table for built-in mapped objects with CLR property support.
+    /// </summary>
+    /// <param name="count">The number of entries in the table.</param>
+    /// <returns>A pointer to immutable, fixed-address entries that remain valid for the lifetime of the process.</returns>
+    internal static ComInterfaceEntry* GetBuiltInInterfaceEntries(out int count)
+    {
+        count = sizeof(CustomPropertyProviderInterfaceEntries) / sizeof(ComInterfaceEntry);
+
+        return (ComInterfaceEntry*)Unsafe.AsPointer(in CustomPropertyProviderInterfaceEntriesImpl.Entries);
+    }
+
+    /// <summary>
     /// Gets the property provider vtable for built-in mapped objects.
     /// </summary>
     internal static nint BuiltInVtable => (nint)Unsafe.AsPointer(in BuiltInVtableImpl.Vftbl);
@@ -78,5 +90,52 @@ public static unsafe partial class ICustomPropertyProviderImpl
             Vftbl.GetStringRepresentation = &ICustomPropertyProviderImpl.GetStringRepresentation;
             Vftbl.get_Type = &ICustomPropertyProviderImpl.GetType;
         }
+    }
+}
+
+/// <summary>
+/// The interface entries shared by built-in mapped object tracker CCWs.
+/// </summary>
+file struct CustomPropertyProviderInterfaceEntries
+{
+    public ComInterfaceEntry ICustomPropertyProvider;
+    public ComInterfaceEntry IStringable;
+    public ComInterfaceEntry IWeakReferenceSource;
+    public ComInterfaceEntry IMarshal;
+    public ComInterfaceEntry IAgileObject;
+    public ComInterfaceEntry IInspectable;
+    public ComInterfaceEntry IUnknown;
+}
+
+/// <summary>
+/// Initializes the shared built-in mapped object interface entries.
+/// </summary>
+file static class CustomPropertyProviderInterfaceEntriesImpl
+{
+    /// <summary>
+    /// The preinitializable interface entries, with <c>IUnknown</c> last.
+    /// </summary>
+    [FixedAddressValueType]
+    public static readonly CustomPropertyProviderInterfaceEntries Entries;
+
+    /// <summary>
+    /// Initializes <see cref="Entries"/>.
+    /// </summary>
+    static CustomPropertyProviderInterfaceEntriesImpl()
+    {
+        Entries.ICustomPropertyProvider.IID = WellKnownWindowsInterfaceIIDs.IID_ICustomPropertyProvider;
+        Entries.ICustomPropertyProvider.Vtable = ICustomPropertyProviderImpl.BuiltInVtable;
+        Entries.IStringable.IID = WellKnownWindowsInterfaceIIDs.IID_IStringable;
+        Entries.IStringable.Vtable = IStringableImpl.Vtable;
+        Entries.IWeakReferenceSource.IID = WellKnownWindowsInterfaceIIDs.IID_IWeakReferenceSource;
+        Entries.IWeakReferenceSource.Vtable = IWeakReferenceSourceImpl.Vtable;
+        Entries.IMarshal.IID = WellKnownWindowsInterfaceIIDs.IID_IMarshal;
+        Entries.IMarshal.Vtable = IMarshalImpl.Vtable;
+        Entries.IAgileObject.IID = WellKnownWindowsInterfaceIIDs.IID_IAgileObject;
+        Entries.IAgileObject.Vtable = IAgileObjectImpl.Vtable;
+        Entries.IInspectable.IID = WellKnownWindowsInterfaceIIDs.IID_IInspectable;
+        Entries.IInspectable.Vtable = IInspectableImpl.Vtable;
+        Entries.IUnknown.IID = WellKnownWindowsInterfaceIIDs.IID_IUnknown;
+        Entries.IUnknown.Vtable = IUnknownImpl.Vtable;
     }
 }
