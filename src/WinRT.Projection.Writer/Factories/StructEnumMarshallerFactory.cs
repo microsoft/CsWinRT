@@ -453,7 +453,7 @@ internal static class StructEnumMarshallerFactory
                 
                     public override ComInterfaceEntry* ComputeVtables(out int count)
                     {
-                        if (global::WindowsRuntime.InteropServices.ICustomPropertyProviderImpl.IsEnabled)
+                        if (global::WindowsRuntime.WindowsRuntimeFeatureSwitches.EnableDefaultCustomPropertyProviderSupport)
                         {
                             count = sizeof(ReferenceWithCustomPropertyProviderInterfaceEntries) / sizeof(ComInterfaceEntry);
                             return (ComInterfaceEntry*)Unsafe.AsPointer(in {{nameStripped}}WithCustomPropertyProviderInterfaceEntriesImpl.Entries);
