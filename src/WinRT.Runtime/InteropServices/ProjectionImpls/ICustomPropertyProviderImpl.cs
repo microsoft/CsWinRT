@@ -69,6 +69,11 @@ public static unsafe class ICustomPropertyProviderImpl
     [UnmanagedCallersOnly(CallConvs = [typeof(CallConvMemberFunction)])]
     private static HRESULT GetCustomProperty(void* thisPtr, HSTRING name, void** property)
     {
+        if (property is null)
+        {
+            return WellKnownErrorCodes.E_POINTER;
+        }
+
         *property = null;
 
         if (WindowsRuntimeFeatureSwitches.SuppressCustomPropertyNotSupportedException)
@@ -92,6 +97,11 @@ public static unsafe class ICustomPropertyProviderImpl
     [UnmanagedCallersOnly(CallConvs = [typeof(CallConvMemberFunction)])]
     private static HRESULT GetIndexedProperty(void* thisPtr, HSTRING name, ABI.System.Type type, void** property)
     {
+        if (property is null)
+        {
+            return WellKnownErrorCodes.E_POINTER;
+        }
+
         *property = null;
 
         if (WindowsRuntimeFeatureSwitches.SuppressCustomPropertyNotSupportedException)
@@ -115,6 +125,11 @@ public static unsafe class ICustomPropertyProviderImpl
     [UnmanagedCallersOnly(CallConvs = [typeof(CallConvMemberFunction)])]
     private static HRESULT GetStringRepresentation(void* thisPtr, HSTRING* value)
     {
+        if (value is null)
+        {
+            return WellKnownErrorCodes.E_POINTER;
+        }
+
         *value = null;
 
         try
@@ -137,6 +152,11 @@ public static unsafe class ICustomPropertyProviderImpl
     [UnmanagedCallersOnly(CallConvs = [typeof(CallConvMemberFunction)])]
     private static HRESULT GetType(void* thisPtr, ABI.System.Type* value)
     {
+        if (value is null)
+        {
+            return WellKnownErrorCodes.E_POINTER;
+        }
+
         *value = default;
 
         try

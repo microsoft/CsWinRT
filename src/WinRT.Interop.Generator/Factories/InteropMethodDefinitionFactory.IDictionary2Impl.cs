@@ -178,8 +178,8 @@ internal static partial class InteropMethodDefinitionFactory
                 LocalVariables = { loc_0_thisObject, loc_1_hresult },
                 Instructions =
                 {
-                    // Return 'E_POINTER' if the argument is 'null'
-                    { Ldarg_1 },
+                    // Return 'E_POINTER' if the output pointer is 'null'
+                    { Ldarg_3 },
                     { Ldc_I4_0 },
                     { Conv_U },
                     { Bne_Un_S, nop_beforeTry.CreateLabel() },

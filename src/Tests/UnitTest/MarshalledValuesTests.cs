@@ -1,5 +1,7 @@
 using System;
 using TestComponentCSharp;
+using WindowsRuntime.InteropServices;
+using WindowsRuntime.InteropServices.Marshalling;
 
 namespace UnitTest
 {
@@ -15,6 +17,24 @@ namespace UnitTest
     public class MarshalledValuesTests
     {
         private const int ERROR_INVALID_WINDOW_HANDLE = unchecked((int)0x80070578);
+
+        [TestMethod]
+        public unsafe void ManagedImplementation_NullOutputPointers_ReturnEPointer()
+        {
+            using WindowsRuntimeObjectReferenceValue ccw = WindowsRuntimeInterfaceMarshaller<IMarshalledValues>.ConvertToUnmanaged(
+                new ManagedMarshalledValues(), WindowsRuntimeMarshal.GetIid<IMarshalledValues>());
+            void* thisPtr = ccw.GetThisPtrUnsafe();
+            void** vtable = *(void***)thisPtr;
+            const int E_POINTER = unchecked((int)0x80004003);
+
+            Assert.AreEqual(E_POINTER, ((delegate* unmanaged[MemberFunction]<void*, int*, int>)vtable[6])(thisPtr, null));
+            Assert.AreEqual(E_POINTER, ((delegate* unmanaged[MemberFunction]<void*, int, int*, int>)vtable[8])(thisPtr, 0, null));
+            Assert.AreEqual(E_POINTER, ((delegate* unmanaged[MemberFunction]<void*, int, int*, int>)vtable[9])(thisPtr, 0, null));
+
+            int result = -1;
+            Assert.AreEqual(0, ((delegate* unmanaged[MemberFunction]<void*, int*, int>)vtable[6])(thisPtr, &result));
+            Assert.AreEqual(0, result);
+        }
 
         [TestMethod]
         public void ManagedImplementation_HResultPropertySetter_MarshalsValue()
