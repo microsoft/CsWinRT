@@ -121,6 +121,10 @@ Copyright (C) Microsoft Corporation. All rights reserved.
     <_CsWinRTProjectionGenInputsCachePath Condition="'$(_CsWinRTProjectionGenInputsCachePath)' == ''">$(IntermediateOutputPath)$(MSBuildProjectName).cswinrtprojectiongen.inputs.cache</_CsWinRTProjectionGenInputsCachePath>
     <_CsWinRTProjectionGenInputsCachePath>$([MSBuild]::NormalizePath('$(MSBuildProjectDirectory)', '$(_CsWinRTProjectionGenInputsCachePath)'))</_CsWinRTProjectionGenInputsCachePath>
 
+    <!-- Track interop input membership as well as timestamps, including removals and older replacements -->
+    <_CsWinRTInteropGenInputsCachePath Condition="'$(_CsWinRTInteropGenInputsCachePath)' == ''">$(IntermediateOutputPath)$(MSBuildProjectName).cswinrtinteropgen.inputs.cache</_CsWinRTInteropGenInputsCachePath>
+    <_CsWinRTInteropGenInputsCachePath>$([MSBuild]::NormalizePath('$(MSBuildProjectDirectory)', '$(_CsWinRTInteropGenInputsCachePath)'))</_CsWinRTInteropGenInputsCachePath>
+
     <!--
       Default property values for `cswinrtimplgen`.
     -->
@@ -489,20 +493,48 @@ Copyright (C) Microsoft Corporation. All rights reserved.
     <_CsWinRTGeneratorLogPath Condition="'$(CsWinRTGeneratorLogDirectory)' != ''">$([MSBuild]::NormalizePath('$(MSBuildProjectDirectory)', '$(CsWinRTGeneratorLogDirectory)', 'interop-log.json'))</_CsWinRTGeneratorLogPath>
   </PropertyGroup>
 
+  <!--
+    Collect inputs after projection generation, but before the interop target's up-to-date check.
+    Hash these separately from the shared property cache: the inputs include projection outputs,
+    and implementation reference-set changes should not unnecessarily invalidate projection generation.
+  -->
+  <Target Name="_CsWinRTComputeInteropGenInputs"
+          DependsOnTargets="_CsWinRTResolveGeneratorInputs;_RunCsWinRTMergedProjectionGenerator;_RunCsWinRTComponentProjectionGenerator">
+
+    <ItemGroup>
+      <!-- Pass the 'WinRT.Runtime' implementation assembly (not the reference assembly) to the generator -->
+      <_InteropReferenceAssemblyPaths Include="@(ReferencePathWithRefAssemblies)"
+                                      Condition="'%(FileName)' != 'WinRT.Runtime' or '$(CsWinRTSwapRuntimeReferenceAssembly)' != 'true'" />
+      <_InteropReferenceAssemblyPaths Include="$(CsWinRTRuntimeImplementationAssemblyPath)" Condition="'$(CsWinRTSwapRuntimeReferenceAssembly)' == 'true'" />
+      <_InteropImplementationAssemblyPaths Include="@(ReferencePath)"
+                                           Condition="'%(FileName)' != 'WinRT.Runtime' or '$(CsWinRTSwapRuntimeReferenceAssembly)' != 'true'" />
+      <_InteropImplementationAssemblyPaths Include="$(CsWinRTRuntimeImplementationAssemblyPath)" Condition="'$(CsWinRTSwapRuntimeReferenceAssembly)' == 'true'" />
+
+      <_CsWinRTInteropGenInputsToHash Include="@(_InteropReferenceAssemblyPaths->'Reference=%(FullPath)')" />
+      <_CsWinRTInteropGenInputsToHash Include="@(_InteropImplementationAssemblyPaths->'Implementation=%(FullPath)')" />
+    </ItemGroup>
+
+    <Hash ItemsToHash="@(_CsWinRTInteropGenInputsToHash)">
+      <Output TaskParameter="HashResult" PropertyName="_CsWinRTInteropGenInputsHash" />
+    </Hash>
+
+    <WriteLinesToFile
+      Lines="$(_CsWinRTInteropGenInputsHash)"
+      File="$(_CsWinRTInteropGenInputsCachePath)"
+      Overwrite="true"
+      WriteOnlyWhenDifferent="true" />
+
+    <ItemGroup>
+      <FileWrites Include="$(_CsWinRTInteropGenInputsCachePath)" />
+    </ItemGroup>
+  </Target>
+
   <Target
     Name="_RunCsWinRTInteropGenerator"
-    DependsOnTargets="_CsWinRTValidateGeneratorInputs;_CsWinRTResolveGeneratorInputs;_RunCsWinRTMergedProjectionGenerator;_RunCsWinRTComponentProjectionGenerator"
-    Inputs="@(ReferencePathWithRefAssemblies);@(IntermediateAssembly);$(_RunCsWinRTGeneratorPropertyInputsCachePath);@(CsWinRTGeneratorMergedProjectionPath)"
+    DependsOnTargets="_CsWinRTValidateGeneratorInputs;_CsWinRTComputeInteropGenInputs"
+    Inputs="@(_InteropReferenceAssemblyPaths);@(_InteropImplementationAssemblyPaths);@(IntermediateAssembly);$(_RunCsWinRTGeneratorPropertyInputsCachePath);$(_CsWinRTInteropGenInputsCachePath)"
     Outputs="$(_CsWinRTGeneratorInteropAssemblyPath);$(_CsWinRTGeneratorLogPath);$(_CsWinRTGeneratorDebugReproPath)"
     Condition="'$(CsWinRTGenerateInteropAssembly2)' == 'true' and '$(DesignTimeBuild)' != 'true'">
-
-    <!-- Pass the 'WinRT.Runtime' implementation assembly (not the reference assembly) to the generator -->
-    <ItemGroup>
-      <_InteropReferenceAssemblyPaths Include="@(ReferencePathWithRefAssemblies)" Condition="'%(FileName)' != 'WinRT.Runtime' or '$(CsWinRTSwapRuntimeReferenceAssembly)' != 'true'" />
-      <_InteropReferenceAssemblyPaths Include="$(CsWinRTRuntimeImplementationAssemblyPath)" Condition="'$(CsWinRTSwapRuntimeReferenceAssembly)' == 'true'" />
-      <_InteropImplementationAssemblyPaths Include="@(ReferencePath)" Condition="'%(FileName)' != 'WinRT.Runtime' or '$(CsWinRTSwapRuntimeReferenceAssembly)' != 'true'" />
-      <_InteropImplementationAssemblyPaths Include="$(CsWinRTRuntimeImplementationAssemblyPath)" Condition="'$(CsWinRTSwapRuntimeReferenceAssembly)' == 'true'" />
-    </ItemGroup>
 
     <RunCsWinRTInteropGenerator
       ReferenceAssemblyPaths="@(_InteropReferenceAssemblyPaths)"
