@@ -418,10 +418,12 @@ if (roundTripped.Length != 2 ||
 return 100;
 
 
-[DllImport("api-ms-win-core-winrt-string-l1-1-0.dll", CallingConvention = CallingConvention.StdCall)]
+[DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+[DllImport("api-ms-win-core-winrt-string-l1-1-0.dll", CallingConvention = CallingConvention.StdCall, ExactSpelling = true)]
 static extern unsafe char* WindowsGetStringRawBuffer(IntPtr hstring, uint* length);
 
-[DllImport("api-ms-win-core-winrt-string-l1-1-0.dll", CallingConvention = CallingConvention.StdCall)]
+[DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+[DllImport("api-ms-win-core-winrt-string-l1-1-0.dll", CallingConvention = CallingConvention.StdCall, ExactSpelling = true)]
 static extern int WindowsDeleteString(IntPtr hstring);
 
 #if NET8_0_OR_GREATER
