@@ -239,9 +239,16 @@ namespace Generator
             bool checkForComponentTypes,
             bool isCsWinRTCcwLookupTableGeneratorEnabled)
         {
+            // A public nested type belongs to the authoring generator only if its containing types are also public
+            if (checkForComponentTypes && (symbol is null || !symbol.IsPubliclyAccessible()))
+            {
+                return default;
+            }
+
             var isManagedOnlyType = GeneratorHelper.IsManagedOnlyType(compilation);
             var isWinRTTypeFunc = GeneratorHelper.IsWinRTType(compilation, checkForComponentTypes);
-            var vtableAttribute = GetVtableAttributeToAdd(symbol, isManagedOnlyType, isWinRTTypeFunc, typeMapper, compilation, false);
+            // The component inventory must retain the interfaces that the authoring generator will emit
+            var vtableAttribute = GetVtableAttributeToAdd(symbol, isManagedOnlyType, isWinRTTypeFunc, typeMapper, compilation, isAuthoring: checkForComponentTypes);
             if (vtableAttribute != default)
             {
                 HashSet<VtableAttribute> vtableAttributesForLookupTable = [];
@@ -567,6 +574,20 @@ namespace Generator
             }
         }
 
+        internal static INamedTypeSymbol GetWinRTBaseType(ITypeSymbol symbol, Func<ISymbol, TypeMapper, bool> isWinRTType, TypeMapper mapper)
+        {
+            for (var baseType = symbol.BaseType; baseType is not null && baseType.SpecialType != SpecialType.System_Object; baseType = baseType.BaseType)
+            {
+                // Custom-mapped managed classes do not provide a projected base's WinRT interfaces
+                if (isWinRTType(baseType, mapper) && !mapper.HasMappingForType(ToVtableLookupString(baseType.OriginalDefinition)))
+                {
+                    return baseType;
+                }
+            }
+
+            return null;
+        }
+
         internal static VtableAttribute GetVtableAttributeToAdd(
             ITypeSymbol symbol, 
             Func<ISymbol, bool> isManagedOnlyType,
@@ -601,11 +622,11 @@ namespace Generator
                 interfacesToAddToVtable.Add(authoringDefaultInterface);
             }
 
-            // If the attribute is already placed on the type, don't generate a new one as we will
-            // use the specified one.  Also for authoring scenarios where we call this for authored WinRT types,
-            // don't generate the runtimeclass name for them as we will rely on the full name for them as we do today.
-            var checkForRuntimeClasName = !GeneratorHelper.HasWinRTRuntimeClassNameAttribute(symbol, compilation) && 
+            // Preserve explicit overrides and let authored WinRT types use their fully qualified names
+            var checkForRuntimeClassName = !GeneratorHelper.HasWinRTRuntimeClassNameAttribute(symbol, compilation) &&
                 (!isAuthoring || (isAuthoring && !isWinRTType(symbol, mapper)));
+            INamedTypeSymbol baseTypeForRuntimeClassName = checkForRuntimeClassName ? GetWinRTBaseType(symbol, isWinRTType, mapper) : null;
+
             INamedTypeSymbol interfaceToUseForRuntimeClassName = null;
             foreach (var iface in symbol.AllInterfaces)
             {
@@ -667,7 +688,14 @@ namespace Generator
                 AddGenericInterfaceInstantiation(symbol as INamedTypeSymbol);
             }
 
-            if (!interfacesToAddToVtable.Any())
+            if (!isAuthoring && GeneratorHelper.HasWinRTExposedTypeAttribute(symbol, compilation))
+            {
+                interfacesToAddToVtable.Clear();
+                genericInterfacesToAddToVtable.Clear();
+            }
+
+            var typeForRuntimeClassName = baseTypeForRuntimeClassName ?? interfaceToUseForRuntimeClassName;
+            if (!interfacesToAddToVtable.Any() && typeForRuntimeClassName is null)
             {
                 return default;
             }
@@ -717,8 +745,8 @@ namespace Generator
                 genericInterfacesToAddToVtable.ToImmutableArray(),
                 symbol is IArrayTypeSymbol,
                 isDelegate,
-                symbol.DeclaredAccessibility == Accessibility.Public,
-                GetRuntimeClassName(interfaceToUseForRuntimeClassName, isWinRTType, mapper));
+                symbol.IsPubliclyAccessible(),
+                GetRuntimeClassName(typeForRuntimeClassName, isWinRTType, mapper));
 
             void AddGenericInterfaceInstantiation(INamedTypeSymbol iface)
             {
@@ -758,12 +786,10 @@ namespace Generator
                     (iface.IsGenericType && iface.TypeArguments.Any(typeArgument => IsExternalInternalInterface(typeArgument as INamedTypeSymbol)));
             }
 
-            // Determines the interface to use to represent the type when GetRuntimeClassName is called.
-            // Given these are non WinRT types implementing WinRT interfaces, we find the most derived
-            // interface to represent it so that it applies for most scenarios.
+            // Without a projected WinRT base, prefer a more-derived WinRT interface for the runtime class name
             void CheckForInterfaceToUseForRuntimeClassName(INamedTypeSymbol iface)
             {
-                if (!checkForRuntimeClasName)
+                if (!checkForRuntimeClassName || baseTypeForRuntimeClassName is not null)
                 {
                     return;
                 }
@@ -959,12 +985,13 @@ namespace Generator
             // to get all the symbol data rather than the data at an instance of a partial class definition.
             foreach (var vtableAttribute in vtableAttributes.ToImmutableHashSet())
             {
+                bool hasVtableEntries = vtableAttribute.Interfaces.Any();
                 // If this is a WinRT component project and this call is coming
                 // from the AOT optimizer, then any public types are not handled
                 // right now as they are handled by the WinRT component source generator
                 // calling this.
                 if (((isCsWinRTComponentFromAotOptimizer && !vtableAttribute.IsPublic) || !isCsWinRTComponentFromAotOptimizer) &&
-                    vtableAttribute.Interfaces.Any())
+                    (hasVtableEntries || !string.IsNullOrEmpty(vtableAttribute.RuntimeClassName)))
                 {
                     StringBuilder source = new();
                     if (!vtableAttribute.IsGlobalNamespace)
@@ -975,14 +1002,22 @@ namespace Generator
                         """);
                     }
 
-                    // Check if this class shares the same vtable as another class.  If so, reuse the same generated class for it.
-                    VtableEntry entry = new(vtableAttribute.Interfaces, vtableAttribute.GenericInterfaces, vtableAttribute.IsDelegate);
-                    bool vtableEntryExists = vtableEntryToVtableClassName.TryGetValue(entry, out var ccwClassName);
-                    if (!vtableEntryExists)
+                    string ccwClassName = null;
+                    string exposedTypeAttribute = null;
+                    bool generateVtableClass = false;
+                    if (hasVtableEntries)
                     {
-                        var @namespace = vtableAttribute.IsGlobalNamespace ? "" : $"{vtableAttribute.Namespace}.";
-                        ccwClassName = GeneratorHelper.EscapeTypeNameForIdentifier(@namespace + vtableAttribute.ClassName);
-                        vtableEntryToVtableClassName.Add(entry, ccwClassName);
+                        // Reuse the generated class if another type shares the same vtable
+                        VtableEntry entry = new(vtableAttribute.Interfaces, vtableAttribute.GenericInterfaces, vtableAttribute.IsDelegate);
+                        if (!vtableEntryToVtableClassName.TryGetValue(entry, out ccwClassName))
+                        {
+                            var @namespace = vtableAttribute.IsGlobalNamespace ? "" : $"{vtableAttribute.Namespace}.";
+                            ccwClassName = GeneratorHelper.EscapeTypeNameForIdentifier(@namespace + vtableAttribute.ClassName);
+                            vtableEntryToVtableClassName.Add(entry, ccwClassName);
+                            generateVtableClass = true;
+                        }
+
+                        exposedTypeAttribute = $$"""[global::WinRT.WinRTExposedType(typeof(global::WinRT.{{escapedAssemblyName}}VtableClasses.{{ccwClassName}}WinRTTypeDetails))]""";
                     }
 
                     var escapedClassName = GeneratorHelper.EscapeTypeNameForIdentifier(vtableAttribute.ClassName);
@@ -995,8 +1030,12 @@ namespace Generator
                             source.AppendLine($$"""[global::WinRT.WinRTRuntimeClassName("{{vtableAttribute.RuntimeClassName}}")]""");
                         }
 
+                        if (exposedTypeAttribute is not null)
+                        {
+                            source.AppendLine(exposedTypeAttribute);
+                        }
+
                         source.AppendLine($$"""
-                            [global::WinRT.WinRTExposedType(typeof(global::WinRT.{{escapedAssemblyName}}VtableClasses.{{ccwClassName}}WinRTTypeDetails))]
                             partial class {{vtableAttribute.ClassName}}
                             {
                             }
@@ -1021,8 +1060,12 @@ namespace Generator
                             source.AppendLine($$"""[global::WinRT.WinRTRuntimeClassName("{{vtableAttribute.RuntimeClassName}}")]""");
                         }
 
+                        if (exposedTypeAttribute is not null)
+                        {
+                            source.AppendLine(exposedTypeAttribute);
+                        }
+
                         source.AppendLine($$"""
-                            [global::WinRT.WinRTExposedType(typeof(global::WinRT.{{escapedAssemblyName}}VtableClasses.{{ccwClassName}}WinRTTypeDetails))]
                             partial {{classHierarchy[0].GetTypeKeyword()}} {{classHierarchy[0].QualifiedName}}
                             {
                             }
@@ -1036,7 +1079,7 @@ namespace Generator
                     }
 
                     // Only generate class, if this is the first time we run into this set of vtables.
-                    if (!vtableEntryExists)
+                    if (generateVtableClass)
                     {
                         if (firstVtableClass)
                         {
@@ -1516,7 +1559,7 @@ namespace Generator
                         if (instantiatedTypeSymbol.MetadataName.Contains("`"))
                         {
                             addClassOnLookupTable =
-                                !GeneratorHelper.HasWinRTExposedTypeAttribute(instantiatedTypeSymbol) &&
+                                !GeneratorHelper.HasWinRTExposedTypeAttribute(instantiatedTypeSymbol, context.SemanticModel.Compilation) &&
                                 // If the type is defined in the same assembly as what the source generator is running on,
                                 // we let the WinRTExposedType attribute generator handle it. The only scenario the generator
                                 // doesn't handle which we handle here is if it is a generic type implementing generic WinRT interfaces.
@@ -1528,7 +1571,7 @@ namespace Generator
                         else if (!isWinRTType(instantiatedTypeSymbol, typeMapper))
                         {
                             addClassOnLookupTable =
-                                !GeneratorHelper.HasWinRTExposedTypeAttribute(instantiatedTypeSymbol) &&
+                                !GeneratorHelper.HasWinRTExposedTypeAttribute(instantiatedTypeSymbol, context.SemanticModel.Compilation) &&
                                 // If the type is defined in the same assembly as what the source generator is running on,
                                 // we let the WinRTExposedType attribute generator handle it.
                                 !SymbolEqualityComparer.Default.Equals(instantiatedTypeSymbol.ContainingAssembly, context.SemanticModel.Compilation.Assembly) &&
@@ -1852,10 +1895,10 @@ namespace Generator
                                     """);
             }
 
-            // We gather all the class names that have the same vtable and generate it
-            // as part of one if to reduce generated code.
+            // Group types that share a vtable to reduce generated code
+            // Name-only entries must not stop other vtable providers from answering
             var vtableEntryToClassNameList = new Dictionary<VtableEntry, List<string>>();
-            foreach (var vtableAttribute in value.vtableAttributes.ToImmutableHashSet())
+            foreach (var vtableAttribute in value.vtableAttributes.ToImmutableHashSet().Where(static v => v.Interfaces.Any()))
             {
                 VtableEntry entry = new(vtableAttribute.Interfaces, vtableAttribute.GenericInterfaces, vtableAttribute.IsDelegate);
                 if (!vtableEntryToClassNameList.TryGetValue(entry, out var classNameList))

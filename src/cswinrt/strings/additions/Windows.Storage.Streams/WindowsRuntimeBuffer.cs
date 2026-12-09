@@ -28,7 +28,8 @@ namespace System.Runtime.InteropServices.WindowsRuntime
 #endif
     sealed class WindowsRuntimeBuffer : IBuffer, IBufferByteAccess, IMarshal
     {
-        [DllImport("api-ms-win-core-winrt-robuffer-l1-1-0.dll")]
+        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+        [DllImport("api-ms-win-core-winrt-robuffer-l1-1-0.dll", ExactSpelling = true)]
         private static extern unsafe int RoGetBufferMarshaler(IntPtr* bufferMarshalerPtr);
         #region Constants
 
