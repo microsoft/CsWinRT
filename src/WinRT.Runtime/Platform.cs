@@ -6,53 +6,68 @@ namespace WinRT.Interop
     // Direct P/Invoke for platform helpers
     internal static partial class Platform
     {
-        [DllImport("api-ms-win-core-com-l1-1-0.dll")]
+        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+        [DllImport("api-ms-win-core-com-l1-1-0.dll", ExactSpelling = true)]
         public static extern unsafe int CoCreateInstance(Guid* clsid, IntPtr outer, uint clsContext, Guid* iid, IntPtr* instance);
 
-        [DllImport("api-ms-win-core-com-l1-1-0.dll")]
+        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+        [DllImport("api-ms-win-core-com-l1-1-0.dll", ExactSpelling = true)]
         public static extern int CoDecrementMTAUsage(IntPtr cookie);
 
-        [DllImport("api-ms-win-core-com-l1-1-0.dll")]
+        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+        [DllImport("api-ms-win-core-com-l1-1-0.dll", ExactSpelling = true)]
         public static extern unsafe int CoIncrementMTAUsage(IntPtr* cookie);
 
-        [DllImport("api-ms-win-core-winrt-l1-1-0.dll")]
+        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+        [DllImport("api-ms-win-core-winrt-l1-1-0.dll", ExactSpelling = true)]
         public static extern unsafe int RoGetActivationFactory(IntPtr runtimeClassId, Guid* iid, IntPtr* factory);
 
-        [DllImport("api-ms-win-core-winrt-string-l1-1-0.dll", CallingConvention = CallingConvention.StdCall)]
+        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+        [DllImport("api-ms-win-core-winrt-string-l1-1-0.dll", CallingConvention = CallingConvention.StdCall, ExactSpelling = true)]
         public static extern unsafe int WindowsCreateString(ushort* sourceString, int length, IntPtr* hstring);
 
-        [DllImport("api-ms-win-core-winrt-string-l1-1-0.dll", CallingConvention = CallingConvention.StdCall)]
+        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+        [DllImport("api-ms-win-core-winrt-string-l1-1-0.dll", CallingConvention = CallingConvention.StdCall, ExactSpelling = true)]
         public static extern unsafe int WindowsCreateStringReference(
             ushort* sourceString,
             int length,
             IntPtr* hstring_header,
             IntPtr* hstring);
 
-        [DllImport("api-ms-win-core-winrt-string-l1-1-0.dll", CallingConvention = CallingConvention.StdCall)]
+        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+        [DllImport("api-ms-win-core-winrt-string-l1-1-0.dll", CallingConvention = CallingConvention.StdCall, ExactSpelling = true)]
         public static extern int WindowsDeleteString(IntPtr hstring);
 
-        [DllImport("api-ms-win-core-winrt-string-l1-1-0.dll", CallingConvention = CallingConvention.StdCall)]
+        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+        [DllImport("api-ms-win-core-winrt-string-l1-1-0.dll", CallingConvention = CallingConvention.StdCall, ExactSpelling = true)]
         public static extern unsafe char* WindowsGetStringRawBuffer(IntPtr hstring, uint* length);
 
-        [DllImport("api-ms-win-core-com-l1-1-1.dll", CallingConvention = CallingConvention.StdCall)]
+        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+        [DllImport("api-ms-win-core-com-l1-1-1.dll", CallingConvention = CallingConvention.StdCall, ExactSpelling = true)]
         public static extern unsafe int RoGetAgileReference(uint options, Guid* iid, IntPtr unknown, IntPtr* agileReference);
 
-        [DllImport("api-ms-win-core-com-l1-1-0.dll")]
+        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+        [DllImport("api-ms-win-core-com-l1-1-0.dll", ExactSpelling = true)]
         public static extern unsafe int CoGetContextToken(IntPtr* contextToken);
 
-        [DllImport("api-ms-win-core-com-l1-1-0.dll")]
+        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+        [DllImport("api-ms-win-core-com-l1-1-0.dll", ExactSpelling = true)]
         public static extern unsafe int CoGetObjectContext(Guid* riid, IntPtr* ppv);
 
-        [DllImport("oleaut32.dll")]
+        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+        [DllImport("oleaut32.dll", ExactSpelling = true)]
         public static extern int SetErrorInfo(uint dwReserved, IntPtr perrinfo);
 
-        [DllImport("api-ms-win-core-com-l1-1-0.dll")]
+        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+        [DllImport("api-ms-win-core-com-l1-1-0.dll", ExactSpelling = true)]
         public static extern unsafe int CoCreateFreeThreadedMarshaler(IntPtr outer, IntPtr* marshalerPtr);
 
-        [DllImport("kernel32.dll")]
+        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+        [DllImport("kernel32.dll", ExactSpelling = true)]
         public static extern unsafe uint FormatMessageW(uint dwFlags, void* lpSource, uint dwMessageId, uint dwLanguageId, char** lpBuffer, uint nSize, void* pArguments);
 
-        [DllImport("kernel32.dll")]
+        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+        [DllImport("kernel32.dll", ExactSpelling = true)]
         public static extern unsafe void* LocalFree(void* hMem);
     }
 
@@ -66,7 +81,8 @@ namespace WinRT.Interop
 #else
             return FreeLibrary(moduleHandle);
 
-            [DllImport("kernel32.dll", SetLastError = true)]
+            [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+            [DllImport("kernel32.dll", SetLastError = true, ExactSpelling = true)]
             [return: MarshalAs(UnmanagedType.Bool)]
             static extern bool FreeLibrary(IntPtr moduleHandle);
 #endif
@@ -81,7 +97,8 @@ namespace WinRT.Interop
 #else
                 return GetProcAddress(moduleHandle, (sbyte*)lpFunctionName);
 
-                [DllImport("kernel32.dll", SetLastError = true)]
+                [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+                [DllImport("kernel32.dll", SetLastError = true, ExactSpelling = true)]
                 static extern unsafe IntPtr GetProcAddress(IntPtr nativeModuleHandle, sbyte* nativeFunctionName);
 #endif
             }
@@ -108,7 +125,8 @@ namespace WinRT.Interop
 #else
                 return LoadLibraryExW((ushort*)lpFileName, fileHandle, flags);
 
-                [DllImport("kernel32.dll", SetLastError = true)]
+                [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+                [DllImport("kernel32.dll", SetLastError = true, ExactSpelling = true)]
                 static unsafe extern IntPtr LoadLibraryExW(ushort* fileName, IntPtr fileHandle, uint flags);
 #endif
             }
@@ -137,6 +155,7 @@ namespace WinRT.Interop
             return returnValue;
 
             // Local P/Invoke
+            [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
             [DllImport("kernel32.dll", EntryPoint = "FreeLibrary", ExactSpelling = true)]
             static extern unsafe int PInvoke(IntPtr nativeModuleHandle);
         }
@@ -155,6 +174,7 @@ namespace WinRT.Interop
             return returnValue;
 
             // Local P/Invoke
+            [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
             [DllImport("kernel32.dll", EntryPoint = "GetProcAddress", ExactSpelling = true)]
             static extern unsafe IntPtr PInvoke(IntPtr nativeModuleHandle, sbyte* nativeFunctionName);
         }
@@ -173,6 +193,7 @@ namespace WinRT.Interop
             return returnValue;
 
             // Local P/Invoke
+            [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
             [DllImport("kernel32.dll", EntryPoint = "LoadLibraryExW", ExactSpelling = true)]
             static extern unsafe IntPtr PInvoke(ushort* nativeFileName, IntPtr nativeFileHandle, uint nativeFlags);
         }
