@@ -538,6 +538,11 @@ namespace Generator
             ComponentGenerator generator = new(context);
             generator.Generate();
 
+            if (context.ShouldGenerateWinMDOnly())
+            {
+                return;
+            }
+
             // Emit the native exports for NAOT compiled WinRT components, if needed
             if (context.IsCsWinRTComponent() && context.ShouldGenerateWinRTNativeExports())
             {
