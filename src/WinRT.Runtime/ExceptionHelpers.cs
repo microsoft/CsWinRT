@@ -44,6 +44,7 @@ namespace WinRT
         private const int E_ACCESSDENIED = unchecked((int)0x80070005);
         internal const int E_INVALIDARG = unchecked((int)0x80070057);
         internal const int E_NOINTERFACE = unchecked((int)0x80004002);
+        internal const int E_UNEXPECTED = unchecked((int)0x8000FFFF);
         private const int E_OUTOFMEMORY = unchecked((int)0x8007000e);
         private const int E_NOTSUPPORTED = unchecked((int)0x80070032);
         private const int ERROR_ARITHMETIC_OVERFLOW = unchecked((int)0x80070216);

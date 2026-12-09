@@ -111,6 +111,11 @@ namespace WinRT
                     int hr = _GetActivationFactory(MarshalString.GetAbi(ref __runtimeClassId), &instancePtr);
                     if (hr == 0)
                     {
+                        if (instancePtr == IntPtr.Zero)
+                        {
+                            return (null, ExceptionHelpers.E_UNEXPECTED);
+                        }
+
                         var objRef = ObjectReference<IUnknownVftbl>.Attach(ref instancePtr, IID.IID_IActivationFactory);
                         return (objRef, hr);
                     }
@@ -170,6 +175,11 @@ namespace WinRT
                     int hr = Platform.RoGetActivationFactory(MarshalString.GetAbi(ref __runtimeClassId), &iid, &instancePtr);
                     if (hr == 0)
                     {
+                        if (instancePtr == IntPtr.Zero)
+                        {
+                            return (null, ExceptionHelpers.E_UNEXPECTED);
+                        }
+
                         var objRef = ObjectReference<I>.Attach(ref instancePtr, iid);
                         return (objRef, hr);
                     }
