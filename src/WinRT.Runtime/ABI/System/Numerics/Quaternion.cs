@@ -120,6 +120,59 @@ file static class QuaternionInterfaceEntriesImpl
 }
 
 /// <summary>
+/// The set of <see cref="ComInterfaceEntry"/> values for <see cref="global::System.Numerics.Quaternion"/> with the default custom property provider.
+/// </summary>
+file struct QuaternionWithCustomPropertyProviderInterfaceEntries
+{
+    public ComInterfaceEntry ICustomPropertyProvider;
+    public ComInterfaceEntry IReferenceOfQuaternion;
+    public ComInterfaceEntry IPropertyValue;
+    public ComInterfaceEntry IStringable;
+    public ComInterfaceEntry IWeakReferenceSource;
+    public ComInterfaceEntry IMarshal;
+    public ComInterfaceEntry IAgileObject;
+    public ComInterfaceEntry IInspectable;
+    public ComInterfaceEntry IUnknown;
+}
+
+/// <summary>
+/// The implementation of <see cref="QuaternionWithCustomPropertyProviderInterfaceEntries"/>.
+/// </summary>
+file static class QuaternionWithCustomPropertyProviderInterfaceEntriesImpl
+{
+    /// <summary>
+    /// The <see cref="QuaternionWithCustomPropertyProviderInterfaceEntries"/> value for <see cref="global::System.Numerics.Quaternion"/>.
+    /// </summary>
+    [FixedAddressValueType]
+    public static readonly QuaternionWithCustomPropertyProviderInterfaceEntries Entries;
+
+    /// <summary>
+    /// Initializes <see cref="Entries"/>.
+    /// </summary>
+    static QuaternionWithCustomPropertyProviderInterfaceEntriesImpl()
+    {
+        Entries.ICustomPropertyProvider.IID = ICustomPropertyProviderImpl.IID;
+        Entries.ICustomPropertyProvider.Vtable = ICustomPropertyProviderImpl.Vtable;
+        Entries.IReferenceOfQuaternion.IID = WellKnownWindowsInterfaceIIDs.IID_IReferenceOfQuaternion;
+        Entries.IReferenceOfQuaternion.Vtable = QuaternionReferenceImpl.Vtable;
+        Entries.IPropertyValue.IID = WellKnownWindowsInterfaceIIDs.IID_IPropertyValue;
+        Entries.IPropertyValue.Vtable = IPropertyValueImpl.OtherTypeVtable;
+        Entries.IStringable.IID = WellKnownWindowsInterfaceIIDs.IID_IStringable;
+        Entries.IStringable.Vtable = IStringableImpl.Vtable;
+        Entries.IWeakReferenceSource.IID = WellKnownWindowsInterfaceIIDs.IID_IWeakReferenceSource;
+        Entries.IWeakReferenceSource.Vtable = IWeakReferenceSourceImpl.Vtable;
+        Entries.IMarshal.IID = WellKnownWindowsInterfaceIIDs.IID_IMarshal;
+        Entries.IMarshal.Vtable = IMarshalImpl.Vtable;
+        Entries.IAgileObject.IID = WellKnownWindowsInterfaceIIDs.IID_IAgileObject;
+        Entries.IAgileObject.Vtable = IAgileObjectImpl.Vtable;
+        Entries.IInspectable.IID = WellKnownWindowsInterfaceIIDs.IID_IInspectable;
+        Entries.IInspectable.Vtable = IInspectableImpl.Vtable;
+        Entries.IUnknown.IID = WellKnownWindowsInterfaceIIDs.IID_IUnknown;
+        Entries.IUnknown.Vtable = IUnknownImpl.Vtable;
+    }
+}
+
+/// <summary>
 /// A custom <see cref="WindowsRuntimeComWrappersMarshallerAttribute"/> implementation for <see cref="global::System.Numerics.Quaternion"/>.
 /// </summary>
 internal sealed unsafe class QuaternionComWrappersMarshallerAttribute : WindowsRuntimeComWrappersMarshallerAttribute
@@ -133,6 +186,13 @@ internal sealed unsafe class QuaternionComWrappersMarshallerAttribute : WindowsR
     /// <inheritdoc/>
     public override ComInterfaceEntry* ComputeVtables(out int count)
     {
+        if (WindowsRuntimeFeatureSwitches.EnableDefaultCustomPropertyProviderSupport)
+        {
+            count = sizeof(QuaternionWithCustomPropertyProviderInterfaceEntries) / sizeof(ComInterfaceEntry);
+
+            return (ComInterfaceEntry*)Unsafe.AsPointer(in QuaternionWithCustomPropertyProviderInterfaceEntriesImpl.Entries);
+        }
+
         count = sizeof(QuaternionInterfaceEntries) / sizeof(ComInterfaceEntry);
 
         return (ComInterfaceEntry*)Unsafe.AsPointer(in QuaternionInterfaceEntriesImpl.Entries);

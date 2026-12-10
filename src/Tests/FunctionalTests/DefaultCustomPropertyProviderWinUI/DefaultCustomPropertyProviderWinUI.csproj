@@ -5,6 +5,7 @@
     <Platforms>x86;x64</Platforms>
     <RuntimeIdentifiers>win-x86;win-x64</RuntimeIdentifiers>
     <PublishProfileFullPath>$(MSBuildProjectDirectory)\..\PublishProfiles\win-$(Platform).pubxml</PublishProfileFullPath>
+    <CsWinRTEnableDefaultCustomPropertyProviderSupport>true</CsWinRTEnableDefaultCustomPropertyProviderSupport>
     <DefineConstants>$(DefineConstants);TEST_WINUI</DefineConstants>
     <DefineConstants Condition="'$(CsWinRTEnableDefaultCustomPropertyProviderSupport)' == 'false'">$(DefineConstants);TEST_DEFAULT_PROVIDER_DISABLED</DefineConstants>
   </PropertyGroup>

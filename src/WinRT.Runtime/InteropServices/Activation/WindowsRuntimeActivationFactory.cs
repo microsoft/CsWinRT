@@ -278,6 +278,9 @@ public static unsafe class WindowsRuntimeActivationFactory
     [StackTraceHidden]
     private static void ThrowIfActivationFailed(string runtimeClassName, HRESULT hresult)
     {
+#if WINDOWS_RUNTIME_REFERENCE_ASSEMBLY
+        throw null;
+#elif WINDOWS_RUNTIME_IMPLEMENTATION_ASSEMBLY
         // Throws the appropriate exception depending on the 'HRESULT' we got.
         // If it is 'REGDB_E_CLASSNOTREG', we also include a detailed message.
         static Exception GetException(string runtimeClassName, HRESULT hresult)
@@ -312,5 +315,6 @@ public static unsafe class WindowsRuntimeActivationFactory
         {
             ThrowException(runtimeClassName, hresult);
         }
+#endif
     }
 }

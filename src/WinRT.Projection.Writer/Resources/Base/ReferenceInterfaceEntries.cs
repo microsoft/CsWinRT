@@ -24,6 +24,20 @@ internal struct ReferenceInterfaceEntries
 }
 
 [StructLayout(LayoutKind.Sequential)]
+internal struct ReferenceWithCustomPropertyProviderInterfaceEntries
+{
+    public ComInterfaceEntry ICustomPropertyProvider;
+    public ComInterfaceEntry IReferenceValue;
+    public ComInterfaceEntry IPropertyValue;
+    public ComInterfaceEntry IStringable;
+    public ComInterfaceEntry IWeakReferenceSource;
+    public ComInterfaceEntry IMarshal;
+    public ComInterfaceEntry IAgileObject;
+    public ComInterfaceEntry IInspectable;
+    public ComInterfaceEntry IUnknown;
+}
+
+[StructLayout(LayoutKind.Sequential)]
 internal struct DelegateReferenceInterfaceEntries
 {
     public ComInterfaceEntry Delegate;
