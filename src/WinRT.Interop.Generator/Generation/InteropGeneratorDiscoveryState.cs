@@ -29,6 +29,12 @@ internal sealed class InteropGeneratorDiscoveryState(RuntimeContext runtimeConte
     /// <summary>Backing field for <see cref="DispatchIndex"/>.</summary>
     private MethodDispatchIndex? _dispatchIndex;
 
+    /// <summary>The concrete receivers eligible for the optimized <c>IVector&lt;string&gt;.IndexOf</c> implementation.</summary>
+    private readonly HashSet<TypeSignature> _optimizedListSearchTypes = new(signatureComparer);
+
+    /// <summary>The concrete receivers eligible for the optimized <c>IVectorView&lt;string&gt;.IndexOf</c> implementation.</summary>
+    private readonly HashSet<TypeSignature> _optimizedReadOnlyListSearchTypes = new(signatureComparer);
+
     /// <summary>Backing field for <see cref="WindowsRuntimeSdkProjectionModule"/>.</summary>
     private ModuleDefinition? _windowsRuntimeSdkProjectionModule;
 
@@ -301,6 +307,12 @@ internal sealed class InteropGeneratorDiscoveryState(RuntimeContext runtimeConte
     /// </summary>
     public IReadOnlyCollection<TypeSignature> UserDefinedTypes => (IReadOnlyCollection<TypeSignature>)_userDefinedTypes.Keys;
 
+    /// <summary>Gets receivers whose <c>IList&lt;string&gt;.IndexOf</c> maps to <c>List&lt;string&gt;.IndexOf</c>, allowing optimized search.</summary>
+    public IReadOnlySet<TypeSignature> OptimizedListSearchTypes => _optimizedListSearchTypes;
+
+    /// <summary>Gets receivers whose read-only count and indexer map to the standard <c>List&lt;string&gt;</c> implementations, allowing optimized search.</summary>
+    public IReadOnlySet<TypeSignature> OptimizedReadOnlyListSearchTypes => _optimizedReadOnlyListSearchTypes;
+
     /// <summary>
     /// Gets all user-defined types and their vtable types.
     /// </summary>
@@ -378,6 +390,24 @@ internal sealed class InteropGeneratorDiscoveryState(RuntimeContext runtimeConte
         ThrowIfReadOnly();
 
         _dispatchIndex = index;
+    }
+
+    /// <summary>Records a receiver verified to use <c>List&lt;string&gt;.IndexOf</c> before freezing discovery.</summary>
+    /// <param name="type">The concrete receiver type.</param>
+    public void TrackOptimizedListSearchType(TypeSignature type)
+    {
+        ThrowIfReadOnly();
+
+        _ = _optimizedListSearchTypes.Add(type);
+    }
+
+    /// <summary>Records a receiver verified to use the standard <c>List&lt;string&gt;</c> read-only count and indexer implementations before freezing discovery.</summary>
+    /// <param name="type">The concrete receiver type.</param>
+    public void TrackOptimizedReadOnlyListSearchType(TypeSignature type)
+    {
+        ThrowIfReadOnly();
+
+        _ = _optimizedReadOnlyListSearchTypes.Add(type);
     }
 
     /// <summary>

@@ -14,32 +14,53 @@ namespace WindowsRuntime.InteropServices;
 [WindowsRuntimeImplementationOnlyMember]
 public static class IListAdapterExtensions
 {
-    // Note: all the extensions in this file exactly match the ones in 'IReadOnlyListAdapterExtensions'.
+    // Note: the 'GetMany' extensions in this file match the ones in 'IReadOnlyListAdapterExtensions'.
     // They can't be shared because they target a different interface, and sharing code for both would
     // require some additional abstraction on top which would in turn increase overhead. To avoid that,
     // we just keep a separate version of the code here. Any changes should be kept in sync between them.
 
+    /// <summary>Searches contiguous string storage using Windows Runtime string comparison.</summary>
+    /// <param name="items">The string references to search.</param>
+    /// <param name="value">The characters of the item to find.</param>
+    /// <param name="index">The first matching index, or zero when no item matches.</param>
+    /// <returns>Whether a matching item was found.</returns>
+    /// <remarks>Null elements compare as empty Windows Runtime strings.</remarks>
+    private static bool IndexOfSpan(ReadOnlySpan<string> items, ReadOnlySpan<char> value, out uint index)
+    {
+        for (int i = 0; i < items.Length; i++)
+        {
+            if (items[i].SequenceEqual(value))
+            {
+                index = (uint)i;
+
+                return true;
+            }
+        }
+
+        index = 0;
+
+        return false;
+    }
+
     extension(IListAdapter<string>)
     {
         /// <inheritdoc cref="IListAdapter{T}.IndexOf"/>
-        /// <remarks><inheritdoc cref="IReadOnlyListAdapterExtensions.IndexOf(IReadOnlyList{string}, ReadOnlySpan{char}, out uint)" path="/remarks/node()"/></remarks>
-        public static bool IndexOf(IList<string> list, ReadOnlySpan<char> value, out uint index)
+        /// <remarks>
+        /// This overload searches the array storage without materializing the query string.
+        /// </remarks>
+        public static bool IndexOf(string[] list, ReadOnlySpan<char> value, out uint index)
         {
-            int count = list.Count;
+            return IndexOfSpan(list.AsSpan(), value, out index);
+        }
 
-            for (int i = 0; i < count; i++)
-            {
-                if (list[i].SequenceEqual(value))
-                {
-                    index = (uint)i;
-
-                    return true;
-                }
-            }
-
-            index = 0;
-
-            return false;
+        /// <inheritdoc cref="IListAdapter{T}.IndexOf"/>
+        /// <remarks>
+        /// For mutable vectors, the interop generator requires the standard <see cref="List{T}.IndexOf(T)"/>
+        /// interface implementation. For read-only views, it instead requires the standard read-only count and indexer implementations.
+        /// </remarks>
+        public static bool IndexOf(List<string> list, ReadOnlySpan<char> value, out uint index)
+        {
+            return IndexOfSpan(CollectionsMarshal.AsSpan(list), value, out index);
         }
 
         /// <summary>
