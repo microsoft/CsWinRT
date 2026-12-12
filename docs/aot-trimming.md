@@ -29,9 +29,9 @@ Feature switches are set as MSBuild properties in your project file:
 | `CsWinRTEnableXamlTypeMarshalling` | `true` | Enables type marshalling support. |
 | `CsWinRTEnableMarshalingTypeMetadataSupport` | `true` | Enables using `MarshalingType` as part of marshaling optimizations. |
 | `CsWinRTEnableMarshalingTypeValidation` | `false` | Validates the `MarshalingType` to determine whether the metadata is the same as the implementation. |
-| `CsWinRTEnableDefaultCustomPropertyProviderSupport` | `true` | Adds a default, type-only `ICustomPropertyProvider` to generated managed CCWs and the runtime's shared opaque-object CCW, without replacing explicit providers. |
+| `CsWinRTEnableDefaultCustomPropertyProviderSupport` | `true` for WinUI/UWP projects and CsWinRT components; otherwise `false` | Adds a default, type-only `ICustomPropertyProvider` to generated managed CCWs and the runtime's shared opaque-object CCW, without replacing explicit providers. |
 | `CsWinRTSuppressCustomPropertyNotSupportedException` | `false` | Returns null instead of reporting `NotSupportedException` when the default provider cannot supply a property or indexer. |
-| `CsWinRTEnableOpaqueRcwMarshalling` | `false` | Allows projected runtime class instances (RCWs) that are not native-exposed to be marshalled to native code as opaque CCWs, instead of reporting `NotSupportedException`. |
+| `CsWinRTEnableOpaqueRcwMarshalling` | `true` for WinUI/UWP projects; otherwise `false` | Allows projected runtime class instances (RCWs) that are not native-exposed to be marshalled to native code as opaque CCWs, instead of reporting `NotSupportedException`. |
 
 ## Selecting dynamic casting for exclusive interfaces
 
@@ -43,9 +43,9 @@ Opting out avoids the selected interface's IDIC shim and type-map association, b
 
 ## Marshalling projected runtime classes as opaque CCWs
 
-Projected runtime classes are backed by native objects, so passing one to native code unwraps the native object and no CCW is involved. Native code can still ask the runtime for a CCW around the managed wrapper (RCW) through `ComWrappers`. For example, on some Windows versions XAML asks the reference tracker host to wrap a projected object it was handed, such as a `Frame` or a `Grid` set as `Window.Content`. A projected class has no CCW vtables unless it is [native-exposed](interop.md#create-ccw), so by default this request is reported as a `NotSupportedException`, and the native caller can fail fast.
+Projected runtime classes are backed by native objects, so passing one to native code unwraps the native object and no CCW is involved. Native code can still ask the runtime for a CCW around the managed wrapper (RCW) through `ComWrappers`. For example, on some Windows versions XAML asks the reference tracker host to wrap a projected object it was handed, such as a `Frame` or a `Grid` set as `Window.Content`. A projected class has no CCW vtables unless it is [native-exposed](interop.md#create-ccw). When opaque RCW marshalling is disabled, this request is reported as a `NotSupportedException`, and the native caller can fail fast.
 
-To expose these objects to native code as opaque CCWs instead, opt in by setting the following property in the project file:
+Opaque RCW marshalling defaults to enabled when `UseWinUI` or `UseUwp` is `true`, and disabled otherwise. Other projects can opt in by setting the following property in the project file:
 
 ```xml
 <PropertyGroup>
@@ -53,7 +53,7 @@ To expose these objects to native code as opaque CCWs instead, opt in by setting
 </PropertyGroup>
 ```
 
-This defaults to `false` and sets the `CSWINRT_ENABLE_OPAQUE_RCW_MARSHALLING` runtime feature switch. The CCW is then the runtime's shared opaque-object CCW, the same one used for plain managed objects, so the generated marshalling code does not change and no type needs to be annotated. The behavior is as follows:
+An explicit property value overrides the default; set it to `false` to disable the behavior in a WinUI or UWP project. The effective value sets the `CSWINRT_ENABLE_OPAQUE_RCW_MARSHALLING` runtime feature switch. The CCW is then the runtime's shared opaque-object CCW, the same one used for plain managed objects, so the generated marshalling code does not change and no type needs to be annotated. The behavior is as follows:
 
 - The CCW implements `IInspectable`, `IStringable`, `IWeakReferenceSource`, `IMarshal` and `IAgileObject`, plus `ICustomPropertyProvider` when `CsWinRTEnableDefaultCustomPropertyProviderSupport` is enabled. `GetIids` reports only these interfaces and `IUnknown`.
 - Queries for any other interface, including the interfaces of the projected type, are forwarded by the RCW to the native object, so native code can still reach the interfaces that the native object implements. They fail if the native object does not implement them.
@@ -70,9 +70,13 @@ The switch is pay-for-play: when it is disabled, the trimmer and Native AOT remo
 
 Non source-generated WinUI and UWP XAML binding scenarios (i.e., not `x:Bind`) such as `DisplayMemberPath` make use of `ICustomPropertyProvider`. CsWinRT 3.0 provides an AOT-safe source-generated implementation via the `[GeneratedCustomPropertyProvider]` attribute.
 
-Every managed type for which the interop generator emits a COM callable wrapper (CCW) automatically exposes a default, **type-only** native `ICustomPropertyProvider` implementation. This includes non-XAML classes and structs, collections and arrays, generic delegates, and key/value pairs; it is not limited to controls or `FrameworkElement` subclasses. The provider lets native callers identify the managed type, including when XAML applies typed styles and templates, without requiring an attribute or `partial` modifier. It does not change `IInspectable.GetRuntimeClassName`, which can still report an implemented interface for non-authored types.
+Automatic provider support defaults to `true` when `UseWinUI`, `UseUwp`, or `CsWinRTComponent` is `true`, and to `false` otherwise. Components retain support because they may be consumed by native XAML apps without referencing XAML themselves. An explicit `CsWinRTEnableDefaultCustomPropertyProviderSupport` value overrides this default.
+
+When enabled, every managed type for which the interop generator emits a COM callable wrapper (CCW) automatically exposes a default, **type-only** native `ICustomPropertyProvider` implementation. This includes non-XAML classes and structs, collections and arrays, generic delegates, and key/value pairs; it is not limited to controls or `FrameworkElement` subclasses. The provider lets native callers identify the managed type, including when XAML applies typed styles and templates, without requiring an attribute or `partial` modifier. It does not change `IInspectable.GetRuntimeClassName`, which can still report an implemented interface for non-authored types.
 
 The runtime's shared opaque-object CCW also supplies this provider. Plain managed objects and `DependencyObject` subclasses without exposed WinRT interfaces can use this fallback even though they have no generated type-map entry. They continue to report `"Object"` from `GetRuntimeClassName`, while `ICustomPropertyProvider.Type` reports their actual managed type. For composed XAML objects, native base interfaces still come from the inner object; the provider supplies the managed outer's type identity.
+
+Projected enum and struct CCWs also supply the default provider. Their `Type` reports the unboxed type using the existing `TypeName` marshalling rules with `Kind=Metadata`, rather than the boxed `IReference<T>` runtime class name. Their string representation uses `ToString()`, including combined flags and numeric enum values without a named member. Property and indexer lookup follow the same default-provider policy described below; this does not enable reflection-based access to struct properties or fields.
 
 The automatic provider supplies managed type identity and uses the object's `ToString()` for its string representation. Its `GetCustomProperty` and `GetIndexedProperty` methods report `NotSupportedException` through the ABI (`0x80131515`, with restricted error information) because property lookup through this interface requires an explicit provider, such as one generated by `[GeneratedCustomPropertyProvider]`. This is separate from member access supplied by generated XAML metadata (`IXamlMetadataProvider`). The failure matches the default CsWinRT 2.x Native AOT behavior when generated binding support is absent. CsWinRT 3.0 uses the same failure behavior on CoreCLR because this type-only fallback does not perform reflection-based property discovery.
 
@@ -88,9 +92,9 @@ To opt out of only the automatic type bridge, set:
 </PropertyGroup>
 ```
 
-This defaults to `true` and is consumed by the interop generator at build time. Set the MSBuild property and rebuild to change the emitted interface entries. The generator emits exactly the required table for each type, with straight-line static initializers and no runtime switch checks or alternate tables. When disabled, the fallback entry is not emitted and its unreferenced implementation can be trimmed. Explicit and source-generated providers are unaffected.
+Set the property to `true` to opt in without the XAML or component project flags. The effective value is consumed by the interop generator at build time. Set the MSBuild property and rebuild to change the emitted interface entries. The generator emits exactly the required table for each type, with straight-line static initializers and no runtime switch checks or alternate tables. When disabled, the fallback entry is not emitted and its unreferenced implementation can be trimmed. Explicit and source-generated providers are unaffected.
 
-The shared opaque-object CCW is part of the prebuilt runtime, so its marshaller uses the matching `CSWINRT_ENABLE_DEFAULT_CUSTOM_PROPERTY_PROVIDER_SUPPORT` feature switch to select a complete table with or without the default provider. This selection happens outside the straight-line table initializers, preserving Native AOT preinitialization. The MSBuild property sets both generation-time and runtime configuration; trimming and Native AOT can remove the unselected table and unused provider implementation.
+The shared opaque-object CCW and projected enum and struct CCWs use the matching `CSWINRT_ENABLE_DEFAULT_CUSTOM_PROPERTY_PROVIDER_SUPPORT` feature switch to select a complete table with or without the default provider. This selection happens outside the straight-line table initializers, preserving Native AOT preinitialization. The MSBuild property sets both generation-time and runtime configuration; trimming and Native AOT can remove the unselected table and unused provider implementation.
 
 Set the MSBuild property and rebuild for a consistent opt-out across both paths. Changing `AppContext` configuration alone does not change generated entries, and marshalling tables are cached once used. Disabling the default provider can break native scenarios that rely on it, including XAML binding-source identity and typed styles.
 

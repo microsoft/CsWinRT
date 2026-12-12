@@ -353,35 +353,58 @@ internal static class StructEnumMarshallerFactory
                 ? (type.IsFlagsEnum ? "UInt32EnumVtable" : "Int32EnumVtable")
                 : "OtherTypeVtable";
 
-            // InterfaceEntriesImpl
-            writer.WriteLine(isMultiline: true, $$"""
-                file static class {{nameStripped}}InterfaceEntriesImpl
+            void WriteInterfaceEntriesImplementation(bool withCustomPropertyProvider)
+            {
+                string interfaceEntriesType = withCustomPropertyProvider
+                    ? "ReferenceWithCustomPropertyProviderInterfaceEntries"
+                    : "ReferenceInterfaceEntries";
+                string implementationName = withCustomPropertyProvider
+                    ? $"{nameStripped}WithCustomPropertyProviderInterfaceEntriesImpl"
+                    : $"{nameStripped}InterfaceEntriesImpl";
+
+                void WriteCustomPropertyProviderEntry(IndentedTextWriter writer)
                 {
-                    [FixedAddressValueType]
-                    public static readonly ReferenceInterfaceEntries Entries;
-                
-                    static {{nameStripped}}InterfaceEntriesImpl()
+                    if (withCustomPropertyProvider)
                     {
-                        Entries.IReferenceValue.IID = {{iidRefExpr}};
-                        Entries.IReferenceValue.Vtable = {{nameStripped}}ReferenceImpl.Vtable;
-                        Entries.IPropertyValue.IID = global::WindowsRuntime.InteropServices.WellKnownInterfaceIIDs.IID_IPropertyValue;
-                        Entries.IPropertyValue.Vtable = global::WindowsRuntime.InteropServices.IPropertyValueImpl.{{propertyValueVtable}};
-                        Entries.IStringable.IID = global::WindowsRuntime.InteropServices.WellKnownInterfaceIIDs.IID_IStringable;
-                        Entries.IStringable.Vtable = global::WindowsRuntime.InteropServices.IStringableImpl.Vtable;
-                        Entries.IWeakReferenceSource.IID = global::WindowsRuntime.InteropServices.WellKnownInterfaceIIDs.IID_IWeakReferenceSource;
-                        Entries.IWeakReferenceSource.Vtable = global::WindowsRuntime.InteropServices.IWeakReferenceSourceImpl.Vtable;
-                        Entries.IMarshal.IID = global::WindowsRuntime.InteropServices.WellKnownInterfaceIIDs.IID_IMarshal;
-                        Entries.IMarshal.Vtable = global::WindowsRuntime.InteropServices.IMarshalImpl.Vtable;
-                        Entries.IAgileObject.IID = global::WindowsRuntime.InteropServices.WellKnownInterfaceIIDs.IID_IAgileObject;
-                        Entries.IAgileObject.Vtable = global::WindowsRuntime.InteropServices.IAgileObjectImpl.Vtable;
-                        Entries.IInspectable.IID = global::WindowsRuntime.InteropServices.WellKnownInterfaceIIDs.IID_IInspectable;
-                        Entries.IInspectable.Vtable = global::WindowsRuntime.InteropServices.IInspectableImpl.Vtable;
-                        Entries.IUnknown.IID = global::WindowsRuntime.InteropServices.WellKnownInterfaceIIDs.IID_IUnknown;
-                        Entries.IUnknown.Vtable = global::WindowsRuntime.InteropServices.IUnknownImpl.Vtable;
+                        writer.WriteLine(isMultiline: true, """
+                            Entries.ICustomPropertyProvider.IID = global::WindowsRuntime.InteropServices.ICustomPropertyProviderImpl.IID;
+                            Entries.ICustomPropertyProvider.Vtable = global::WindowsRuntime.InteropServices.ICustomPropertyProviderImpl.Vtable;
+                            """);
                     }
                 }
-                """);
-            writer.WriteLine();
+
+                writer.WriteLine(isMultiline: true, $$"""
+                    file static class {{implementationName}}
+                    {
+                        [FixedAddressValueType]
+                        public static readonly {{interfaceEntriesType}} Entries;
+
+                        static {{implementationName}}()
+                        {
+                            {{WriteCustomPropertyProviderEntry}}
+                            Entries.IReferenceValue.IID = {{iidRefExpr}};
+                            Entries.IReferenceValue.Vtable = {{nameStripped}}ReferenceImpl.Vtable;
+                            Entries.IPropertyValue.IID = global::WindowsRuntime.InteropServices.WellKnownInterfaceIIDs.IID_IPropertyValue;
+                            Entries.IPropertyValue.Vtable = global::WindowsRuntime.InteropServices.IPropertyValueImpl.{{propertyValueVtable}};
+                            Entries.IStringable.IID = global::WindowsRuntime.InteropServices.WellKnownInterfaceIIDs.IID_IStringable;
+                            Entries.IStringable.Vtable = global::WindowsRuntime.InteropServices.IStringableImpl.Vtable;
+                            Entries.IWeakReferenceSource.IID = global::WindowsRuntime.InteropServices.WellKnownInterfaceIIDs.IID_IWeakReferenceSource;
+                            Entries.IWeakReferenceSource.Vtable = global::WindowsRuntime.InteropServices.IWeakReferenceSourceImpl.Vtable;
+                            Entries.IMarshal.IID = global::WindowsRuntime.InteropServices.WellKnownInterfaceIIDs.IID_IMarshal;
+                            Entries.IMarshal.Vtable = global::WindowsRuntime.InteropServices.IMarshalImpl.Vtable;
+                            Entries.IAgileObject.IID = global::WindowsRuntime.InteropServices.WellKnownInterfaceIIDs.IID_IAgileObject;
+                            Entries.IAgileObject.Vtable = global::WindowsRuntime.InteropServices.IAgileObjectImpl.Vtable;
+                            Entries.IInspectable.IID = global::WindowsRuntime.InteropServices.WellKnownInterfaceIIDs.IID_IInspectable;
+                            Entries.IInspectable.Vtable = global::WindowsRuntime.InteropServices.IInspectableImpl.Vtable;
+                            Entries.IUnknown.IID = global::WindowsRuntime.InteropServices.WellKnownInterfaceIIDs.IID_IUnknown;
+                            Entries.IUnknown.Vtable = global::WindowsRuntime.InteropServices.IUnknownImpl.Vtable;
+                        }
+                    }
+                    """);
+                writer.WriteLine();
+            }
+
+            WriteInterfaceEntriesImplementation(withCustomPropertyProvider: false);
 
             // is NOT emitted for STRUCTS (the attribute is supplied by cswinrtgen instead). Enums
             // and other types still emit it from write_abi_enum/etc.
@@ -389,6 +412,8 @@ internal static class StructEnumMarshallerFactory
             {
                 return;
             }
+
+            WriteInterfaceEntriesImplementation(withCustomPropertyProvider: true);
 
             // ComWrappersMarshallerAttribute (full body). The CreateObject body differs by struct
             // shape: complex (non-blittable) structs round-trip through the per-field Marshaller's
@@ -428,6 +453,12 @@ internal static class StructEnumMarshallerFactory
                 
                     public override ComInterfaceEntry* ComputeVtables(out int count)
                     {
+                        if (global::WindowsRuntime.WindowsRuntimeFeatureSwitches.EnableDefaultCustomPropertyProviderSupport)
+                        {
+                            count = sizeof(ReferenceWithCustomPropertyProviderInterfaceEntries) / sizeof(ComInterfaceEntry);
+                            return (ComInterfaceEntry*)Unsafe.AsPointer(in {{nameStripped}}WithCustomPropertyProviderInterfaceEntriesImpl.Entries);
+                        }
+
                         count = sizeof(ReferenceInterfaceEntries) / sizeof(ComInterfaceEntry);
                         return (ComInterfaceEntry*)Unsafe.AsPointer(in {{nameStripped}}InterfaceEntriesImpl.Entries);
                     }

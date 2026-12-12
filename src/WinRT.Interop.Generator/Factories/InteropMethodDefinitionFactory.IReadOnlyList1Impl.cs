@@ -306,7 +306,7 @@ internal partial class InteropMethodDefinitionFactory
                     { Ldc_I4_0 },
                     { Conv_U },
                     { Beq_S, ldc_i4_e_pointer.CreateLabel() },
-                    { Ldarg_2 },
+                    { Ldarg_3 },
                     { Ldc_I4_0 },
                     { Conv_U },
                     { Bne_Un_S, nop_beforeTry.CreateLabel() },

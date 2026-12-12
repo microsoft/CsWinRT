@@ -1,6 +1,8 @@
 // Copyright (c) Microsoft Corporation.
 // Licensed under the MIT License.
 
+#define WINDOWS_RUNTIME_IMPLEMENTATION_ONLY_FILE
+
 using System;
 using System.Diagnostics.CodeAnalysis;
 
@@ -18,7 +20,8 @@ namespace WindowsRuntime;
 /// </remarks>
 /// <seealso href="https://learn.microsoft.com/dotnet/api/system.diagnostics.codeanalysis.featureswitchdefinitionattribute"/>
 /// <seealso href="https://github.com/dotnet/runtime/blob/main/docs/workflow/trimming/feature-switches.md#adding-new-feature-switch"/>
-internal static class WindowsRuntimeFeatureSwitches
+[WindowsRuntimeImplementationOnlyMember]
+public static class WindowsRuntimeFeatureSwitches
 {
     /// <summary>
     /// The configuration property name for <see cref="EnableManifestFreeActivation"/>.

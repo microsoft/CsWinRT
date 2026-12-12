@@ -4,13 +4,42 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Runtime.InteropServices;
 using TestComponentCSharp;
+using WindowsRuntime.InteropServices;
+using WindowsRuntime.InteropServices.Marshalling;
 
 namespace UnitTest;
 
 [TestClass]
 public class ArrayMarshallingE2ETests
 {
+    [TestMethod]
+    public unsafe void ManagedArrayGetter_ValidatesBothOutputPointers()
+    {
+        using WindowsRuntimeObjectReferenceValue ccw = WindowsRuntimeInterfaceMarshaller<IArrayMarshalling>.ConvertToUnmanaged(
+            new ManagedArrays(), WindowsRuntimeMarshal.GetIid<IArrayMarshalling>());
+        void* thisPtr = ccw.GetThisPtrUnsafe();
+        var getValues = (delegate* unmanaged[MemberFunction]<void*, uint*, void***, int>)(*(void***)thisPtr)[6];
+        uint count = 0;
+        void** values = null;
+        try
+        {
+            Assert.AreEqual(unchecked((int)0x80004003), getValues(thisPtr, null, &values));
+            Assert.AreEqual(unchecked((int)0x80004003), getValues(thisPtr, &count, null));
+            Assert.AreEqual(0, getValues(thisPtr, &count, &values));
+            Assert.AreEqual(0u, count);
+        }
+        finally
+        {
+            for (uint i = 0; i < count; i++)
+            {
+                WindowsRuntimeMarshal.Free(values[i]);
+            }
+            Marshal.FreeCoTaskMem((IntPtr)values);
+        }
+    }
+
     [TestMethod]
     [DataRow(2)]
     [DataRow(17)]

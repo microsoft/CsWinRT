@@ -634,6 +634,7 @@ internal sealed class InteropGeneratorRunner : IDisposable
             new XElement(ns + "ItemGroup",
                 new XElement(ns + "ReferencePathWithRefAssemblies", new XAttribute("Include", string.Join(";", referencePaths))),
                 new XElement(ns + "ReferencePath", new XAttribute("Include", string.Join(";", implementationPaths))),
+                new XElement(ns + "ReferencePath", new XAttribute("Include", sdkProjectionPath)),
                 new XElement(ns + "IntermediateAssembly", new XAttribute("Include", applicationPath)),
                 new XElement(ns + "CsWinRTMarshallingEnabledAssembly", new XAttribute("Include", "NetStandardTypes")),
                 new XElement(ns + "CsWinRTMarshallingDisabledAssembly",
