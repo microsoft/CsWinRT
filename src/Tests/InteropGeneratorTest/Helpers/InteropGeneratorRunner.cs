@@ -357,6 +357,83 @@ internal sealed class InteropGeneratorRunner : IDisposable
 
     public string Root { get; }
 
+    public async Task<string> RunApplicationAsync(string interopPath, string? nativeAotSource = null)
+    {
+        string directory = Path.GetDirectoryName(interopPath)!;
+
+        foreach (string dependency in Directory.GetFiles(Root, "*.dll")
+            .Append(typeof(Windows.Foundation.IStringable).Assembly.Location))
+        {
+            File.Copy(dependency, Path.Combine(directory, Path.GetFileName(dependency)), overwrite: true);
+        }
+
+        string application = Path.Combine(directory, Path.GetFileName(applicationPath));
+        File.WriteAllText(Path.ChangeExtension(application, ".runtimeconfig.json"), """
+            {"runtimeOptions":{"tfm":"net10.0","framework":{"name":"Microsoft.NETCore.App","version":"10.0.0"}}}
+            """);
+
+        ProcessStartInfo startInfo;
+        if (nativeAotSource is null)
+        {
+            startInfo = CreateProcessStartInfo();
+            startInfo.ArgumentList.Add(application);
+        }
+        else
+        {
+            string projectDirectory = Directory.CreateDirectory(Path.Combine(directory, "native")).FullName;
+            string project = Path.Combine(projectDirectory, "Application.csproj");
+            File.WriteAllText(Path.Combine(projectDirectory, "Program.cs"), nativeAotSource);
+            new XDocument(new XElement("Project", new XAttribute("Sdk", "Microsoft.NET.Sdk"),
+                new XElement("PropertyGroup",
+                    new XElement("TargetFramework", "net10.0"),
+                    new XElement("OutputType", "Exe"),
+                    new XElement("AssemblyVersion", "0.0.0.0"),
+                    new XElement("PublishAot", "true"),
+                    new XElement("SelfContained", "true"),
+                    new XElement("AllowUnsafeBlocks", "true"),
+                    new XElement("DisableRuntimeMarshalling", "true"),
+                    new XElement("TreatWarningsAsErrors", "true"),
+                    new XElement("NoWarn", "CA1416"),
+                    new XElement("InvariantGlobalization", "true")),
+                new XElement("ItemGroup", Directory.GetFiles(directory, "*.dll")
+                    .Where(path => path != application)
+                    .Select(path => new XElement("Reference",
+                        new XAttribute("Include", Path.GetFileNameWithoutExtension(path)),
+                        new XElement("HintPath", path))))))
+                .Save(project);
+
+            ProcessStartInfo publish = CreateProcessStartInfo();
+            foreach (string argument in new[]
+            {
+                "msbuild", project, "-restore", "-t:Publish", "-p:Configuration=Release",
+                "-p:RuntimeIdentifier=win-x64", "-p:Platform=AnyCPU", "-nologo", "-v:minimal"
+            })
+            {
+                publish.ArgumentList.Add(argument);
+            }
+            string installer = Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86),
+                "Microsoft Visual Studio", "Installer");
+            publish.Environment["PATH"] = installer + Path.PathSeparator + publish.Environment["PATH"];
+            (int publishExitCode, string publishLog) = await RunProcessAsync(publish);
+            Assert.AreEqual(0, publishExitCode, publishLog);
+
+            string publishDirectory = Path.Combine(projectDirectory, "bin", "Release", "net10.0", "win-x64", "publish");
+            Assert.IsFalse(File.Exists(Path.Combine(publishDirectory, "WinRT.Interop.dll")),
+                "The sidecar must be compiled into the native application, not copied as a managed dependency.");
+            startInfo = new(Path.Combine(publishDirectory, "Application.exe"))
+            {
+                RedirectStandardOutput = true,
+                RedirectStandardError = true,
+                UseShellExecute = false
+            };
+        }
+
+        (int exitCode, string log) = await RunProcessAsync(startInfo);
+        Assert.AreEqual(0, exitCode, log);
+        return log;
+    }
+
     public void SetPrivateAttribute(int value, bool implementPrivateInterface = false)
     {
         string attributeAssembly = Compile("PrivateAttributes", """
