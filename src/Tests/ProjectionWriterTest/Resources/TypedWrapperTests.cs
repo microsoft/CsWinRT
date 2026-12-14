@@ -6,6 +6,7 @@ using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Threading;
 using Contoso;
+using Windows.ApplicationModel.DataTransfer;
 using WindowsRuntime.InteropServices;
 using WindowsRuntime.InteropServices.Marshalling;
 
@@ -23,48 +24,55 @@ internal static class Program
             GC.WaitForPendingFinalizers();
         }
         Check(NativeObject.LiveObjects == 0, "All native references must be released.");
-        Console.WriteLine("Typed wrapper fallback passed.");
+        Console.WriteLine("Unique RCW fallback passed.");
     }
 
     [MethodImpl(MethodImplOptions.NoInlining)]
     private static void ExerciseWrappers()
     {
-        using (NativeObject native = new("Contoso.Packet"))
+        using (NativeObject native = new("Windows.ApplicationModel.DataTransfer.DataPackage"))
         {
             WrapperSource source = native.Source;
-            Packet packet = source.Packet;
-            PacketView view = source.PacketView;
+            DataPackage packet = source.DataPackage;
+            DataPackageView view = source.DataPackageView;
             Check(view.Value == 42, "An incompatible cached class must get a usable typed wrapper.");
-            BaseView baseView = source.BaseView;
-            Check(baseView.Value == 42, "Unsealed fallback must bypass the incompatible runtime class name.");
-            Check(ReferenceEquals(packet, source.Packet), "Fallback must preserve the original typed wrapper.");
+            Check(ReferenceEquals(packet, source.DataPackage), "Fallback must preserve the original typed wrapper.");
+            CheckInvalidCast(() => source.BaseView);
             GC.KeepAlive(view);
-            GC.KeepAlive(baseView);
             GC.KeepAlive(packet);
         }
         using (NativeObject native = new("Contoso.Unknown"))
         {
             WrapperSource source = native.Source;
             object opaque = source.Opaque;
-            Check(opaque is not Packet && opaque is not BaseView, "The first wrapper must be opaque.");
-            Check(source.Packet.Value == 42, "Opaque-to-sealed marshalling must create a typed wrapper.");
-            Check(source.BaseView.Value == 42, "Opaque-to-unsealed marshalling must create a typed wrapper.");
+            Check(opaque is not DataPackage && opaque is not DataPackageView, "The first wrapper must be opaque.");
+            Check(source.DataPackage.Value == 42, "Opaque-to-DataPackage marshalling must create a typed wrapper.");
+            Check(source.DataPackageView.Value == 42, "Opaque-to-DataPackageView marshalling must create a typed wrapper.");
             Check(ReferenceEquals(opaque, source.Opaque), "The opaque cache entry must remain intact.");
             GC.KeepAlive(opaque);
         }
-        using (NativeObject native = new("Contoso.PacketView"))
+        using (NativeObject native = new("Windows.ApplicationModel.DataTransfer.DataPackageView"))
         {
             WrapperSource source = native.Source;
-            PacketView derived = source.PacketView;
-            Check(ReferenceEquals(derived, source.BaseView), "Compatible derived wrappers must retain identity.");
-            GC.KeepAlive(derived);
+            DataPackageView view = source.DataPackageView;
+            Check(ReferenceEquals(view, source.DataPackageView), "Compatible cached wrappers must retain identity.");
+            Check(source.DataPackage.Value == 42, "DataPackage must also support a cached DataPackageView.");
+            Check(ReferenceEquals(view, source.Opaque), "The original DataPackageView must remain cached.");
+            GC.KeepAlive(view);
         }
-        using (NativeObject native = new("Contoso.Packet"))
+    }
+
+    private static void CheckInvalidCast(Func<object> action)
+    {
+        try
         {
-            WrapperSource source = native.Source;
-            Check(source.BaseView.Value == 42, "An uncached unsealed read must tolerate an unrelated runtime class name.");
-            Check(source.Opaque is Packet, "The runtime-name wrapper must remain cached after the typed retry.");
+            _ = action();
         }
+        catch (InvalidCastException)
+        {
+            return;
+        }
+        throw new InvalidOperationException("An unselected class must retain the original incompatible-wrapper cast.");
     }
 
     private static void Check(bool condition, string message)

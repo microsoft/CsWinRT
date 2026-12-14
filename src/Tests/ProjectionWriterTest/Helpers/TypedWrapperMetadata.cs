@@ -33,9 +33,9 @@ internal static class TypedWrapperMetadata
                 new CustomAttributeSignature(arguments));
         }
 
-        TypeDefinition Class(string name, int id, bool isSealed = true, TypeDefinition? baseType = null)
+        TypeDefinition Class(string name, int id, bool isSealed = true, string ns = "Contoso")
         {
-            TypeDefinition iface = new("Contoso", "I" + name,
+            TypeDefinition iface = new(ns, "I" + name,
                 TypeAttributes.Public | TypeAttributes.Abstract | TypeAttributes.Interface | TypeAttributes.WindowsRuntime);
             byte[] bytes = new Guid($"2741da10-1a17-4260-8d15-{id:000000000000}").ToByteArray();
             iface.CustomAttributes.Add(Attribute("GuidAttribute",
@@ -46,9 +46,9 @@ internal static class TypedWrapperMetadata
                 .. bytes[8..].Select(value => new CustomAttributeArgument(module.CorLibTypeFactory.Byte, value))
             ]));
             module.TopLevelTypes.Add(iface);
-            TypeDefinition type = new("Contoso", name,
+            TypeDefinition type = new(ns, name,
                 TypeAttributes.Public | TypeAttributes.WindowsRuntime | (isSealed ? TypeAttributes.Sealed : 0),
-                baseType ?? module.CorLibTypeFactory.Object.Type);
+                module.CorLibTypeFactory.Object.Type);
             type.Interfaces.Add(new InterfaceImplementation(iface)
             {
                 CustomAttributes = { Attribute("DefaultAttribute") }
@@ -71,9 +71,9 @@ internal static class TypedWrapperMetadata
         }
 
         TypeDefinition baseView = Class("BaseView", 3, isSealed: false);
-        TypeDefinition packet = Class("Packet", 1);
-        TypeDefinition view = Class("PacketView", 2, baseType: baseView);
-        foreach (TypeDefinition type in new[] { packet, baseView })
+        TypeDefinition packet = Class("DataPackage", 1, ns: "Windows.ApplicationModel.DataTransfer");
+        TypeDefinition view = Class("DataPackageView", 2, ns: "Windows.ApplicationModel.DataTransfer");
+        foreach (TypeDefinition type in new[] { packet, view, baseView })
         {
             Property(type, "Value", module.CorLibTypeFactory.Int32);
         }

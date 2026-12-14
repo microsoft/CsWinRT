@@ -4,6 +4,7 @@
 using System;
 using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
+using System.Runtime.CompilerServices;
 
 namespace WindowsRuntime.InteropServices.Marshalling;
 
@@ -130,6 +131,7 @@ public static unsafe class WindowsRuntimeObjectMarshaller
     /// <typeparam name="TCallback">The callback that creates a wrapper of type <typeparamref name="T"/>.</typeparam>
     /// <param name="value">The native default interface pointer to convert to managed.</param>
     /// <returns>A compatible cached object or a new typed wrapper, or <see langword="null"/> for a null pointer.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static T? ConvertToManaged<T, TCallback>(void* value)
         where T : WindowsRuntimeObject
         where TCallback : IWindowsRuntimeObjectComWrappersCallback, allows ref struct
