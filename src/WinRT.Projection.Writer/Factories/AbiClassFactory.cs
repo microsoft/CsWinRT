@@ -235,8 +235,7 @@ internal static class AbiClassFactory
 
         bool isSealed = type.IsSealed;
         bool usesUniqueRcwFallback = UsesUniqueRcwFallback(type.FullName);
-        string managedCast = usesUniqueRcwFallback ? "" : $"({fullProjected})";
-        string managedTypeArgument = usesUniqueRcwFallback ? $"{fullProjected}, " : "";
+        string objectMarshaller = isSealed ? "WindowsRuntimeObjectMarshaller" : "WindowsRuntimeUnsealedObjectMarshaller";
 
         // For unsealed classes, the ConvertToUnmanaged path needs to know whether the default interface is exclusive-to
         TypeDefinition? defaultIfaceTd = defaultIface?.ResolveAsTypeDefinition(context.Cache);
@@ -277,6 +276,18 @@ internal static class AbiClassFactory
             }
         }
 
+        void WriteConvertToManagedBody(IndentedTextWriter writer)
+        {
+            if (usesUniqueRcwFallback)
+            {
+                writer.Write($"return {objectMarshaller}.ConvertToManaged<{fullProjected}, {nameStripped}ComWrappersCallback>(value);");
+            }
+            else
+            {
+                writer.Write($"return ({fullProjected}){objectMarshaller}.ConvertToManaged<{nameStripped}ComWrappersCallback>(value);");
+            }
+        }
+
         // Emit the '[UnsafeAccessor]' declaration for the default interface, if it's a generic instantiation
         void WriteUnsafeAccessor(IndentedTextWriter writer)
         {
@@ -299,7 +310,7 @@ internal static class AbiClassFactory
 
                 public static {{fullProjected}} ConvertToManaged(void* value)
                 {
-                    return {{managedCast}}{{(isSealed ? "WindowsRuntimeObjectMarshaller" : "WindowsRuntimeUnsealedObjectMarshaller")}}.ConvertToManaged<{{managedTypeArgument}}{{nameStripped}}ComWrappersCallback>(value);
+                    {{WriteConvertToManagedBody}}
                 }
             }
 

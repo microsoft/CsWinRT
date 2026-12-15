@@ -307,8 +307,8 @@ internal sealed unsafe class WindowsRuntimeComWrappers : ComWrappers
         try
         {
             object result = GetOrCreateObjectForComInstance(
-                externalComObject,
-                uniqueInstance ? CreateObjectFlags.UniqueInstance : CreateObjectFlags.None,
+                externalComObject: externalComObject,
+                flags: uniqueInstance ? CreateObjectFlags.UniqueInstance : CreateObjectFlags.None,
                 userState: null);
 
             return result is NullPlaceholder ? null : result;
