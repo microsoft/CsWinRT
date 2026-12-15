@@ -149,6 +149,59 @@ file static class TimeSpanInterfaceEntriesImpl
 }
 
 /// <summary>
+/// The set of <see cref="ComInterfaceEntry"/> values for <see cref="global::System.TimeSpan"/> with the default custom property provider.
+/// </summary>
+file struct TimeSpanWithCustomPropertyProviderInterfaceEntries
+{
+    public ComInterfaceEntry ICustomPropertyProvider;
+    public ComInterfaceEntry IReferenceOfTimeSpan;
+    public ComInterfaceEntry IPropertyValue;
+    public ComInterfaceEntry IStringable;
+    public ComInterfaceEntry IWeakReferenceSource;
+    public ComInterfaceEntry IMarshal;
+    public ComInterfaceEntry IAgileObject;
+    public ComInterfaceEntry IInspectable;
+    public ComInterfaceEntry IUnknown;
+}
+
+/// <summary>
+/// The implementation of <see cref="TimeSpanWithCustomPropertyProviderInterfaceEntries"/>.
+/// </summary>
+file static class TimeSpanWithCustomPropertyProviderInterfaceEntriesImpl
+{
+    /// <summary>
+    /// The <see cref="TimeSpanWithCustomPropertyProviderInterfaceEntries"/> value for <see cref="global::System.TimeSpan"/>.
+    /// </summary>
+    [FixedAddressValueType]
+    public static readonly TimeSpanWithCustomPropertyProviderInterfaceEntries Entries;
+
+    /// <summary>
+    /// Initializes <see cref="Entries"/>.
+    /// </summary>
+    static TimeSpanWithCustomPropertyProviderInterfaceEntriesImpl()
+    {
+        Entries.ICustomPropertyProvider.IID = ICustomPropertyProviderImpl.IID;
+        Entries.ICustomPropertyProvider.Vtable = ICustomPropertyProviderImpl.Vtable;
+        Entries.IReferenceOfTimeSpan.IID = WellKnownWindowsInterfaceIIDs.IID_IReferenceOfTimeSpan;
+        Entries.IReferenceOfTimeSpan.Vtable = TimeSpanReferenceImpl.Vtable;
+        Entries.IPropertyValue.IID = WellKnownWindowsInterfaceIIDs.IID_IPropertyValue;
+        Entries.IPropertyValue.Vtable = TimeSpanPropertyValueImpl.Vtable;
+        Entries.IStringable.IID = WellKnownWindowsInterfaceIIDs.IID_IStringable;
+        Entries.IStringable.Vtable = IStringableImpl.Vtable;
+        Entries.IWeakReferenceSource.IID = WellKnownWindowsInterfaceIIDs.IID_IWeakReferenceSource;
+        Entries.IWeakReferenceSource.Vtable = IWeakReferenceSourceImpl.Vtable;
+        Entries.IMarshal.IID = WellKnownWindowsInterfaceIIDs.IID_IMarshal;
+        Entries.IMarshal.Vtable = IMarshalImpl.Vtable;
+        Entries.IAgileObject.IID = WellKnownWindowsInterfaceIIDs.IID_IAgileObject;
+        Entries.IAgileObject.Vtable = IAgileObjectImpl.Vtable;
+        Entries.IInspectable.IID = WellKnownWindowsInterfaceIIDs.IID_IInspectable;
+        Entries.IInspectable.Vtable = IInspectableImpl.Vtable;
+        Entries.IUnknown.IID = WellKnownWindowsInterfaceIIDs.IID_IUnknown;
+        Entries.IUnknown.Vtable = IUnknownImpl.Vtable;
+    }
+}
+
+/// <summary>
 /// A custom <see cref="WindowsRuntimeComWrappersMarshallerAttribute"/> implementation for <see cref="global::System.TimeSpan"/>.
 /// </summary>
 internal sealed unsafe class TimeSpanComWrappersMarshallerAttribute : WindowsRuntimeComWrappersMarshallerAttribute
@@ -162,6 +215,13 @@ internal sealed unsafe class TimeSpanComWrappersMarshallerAttribute : WindowsRun
     /// <inheritdoc/>
     public override ComInterfaceEntry* ComputeVtables(out int count)
     {
+        if (WindowsRuntimeFeatureSwitches.EnableDefaultCustomPropertyProviderSupport)
+        {
+            count = sizeof(TimeSpanWithCustomPropertyProviderInterfaceEntries) / sizeof(ComInterfaceEntry);
+
+            return (ComInterfaceEntry*)Unsafe.AsPointer(in TimeSpanWithCustomPropertyProviderInterfaceEntriesImpl.Entries);
+        }
+
         count = sizeof(TimeSpanInterfaceEntries) / sizeof(ComInterfaceEntry);
 
         return (ComInterfaceEntry*)Unsafe.AsPointer(in TimeSpanInterfaceEntriesImpl.Entries);

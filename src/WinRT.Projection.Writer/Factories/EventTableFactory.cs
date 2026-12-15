@@ -102,6 +102,11 @@ internal static class EventTableFactory
         writer.WriteLine();
         writer.WriteLine(isMultiline: true, $$"""
             {
+                if ({{cookieName}} is null)
+                {
+                    return unchecked((int)0x80004003);
+                }
+
                 *{{cookieName}} = default;
                 try
                 {

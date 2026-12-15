@@ -48,6 +48,11 @@ public static unsafe class IInspectableImpl
     [UnmanagedCallersOnly(CallConvs = [typeof(CallConvMemberFunction)])]
     private static HRESULT GetIids(void* thisPtr, uint* iidCount, Guid** iids)
     {
+        if (iidCount is null || iids is null)
+        {
+            return WellKnownErrorCodes.E_POINTER;
+        }
+
         try
         {
             object instance = ComInterfaceDispatch.GetInstance<object>((ComInterfaceDispatch*)thisPtr);
@@ -88,6 +93,11 @@ public static unsafe class IInspectableImpl
     [UnmanagedCallersOnly(CallConvs = [typeof(CallConvMemberFunction)])]
     private static HRESULT GetRuntimeClassName(void* thisPtr, HSTRING* className)
     {
+        if (className is null)
+        {
+            return WellKnownErrorCodes.E_POINTER;
+        }
+
         try
         {
             object instance = ComInterfaceDispatch.GetInstance<object>((ComInterfaceDispatch*)thisPtr);
@@ -115,6 +125,11 @@ public static unsafe class IInspectableImpl
     [UnmanagedCallersOnly(CallConvs = [typeof(CallConvMemberFunction)])]
     private static HRESULT GetTrustLevel(void* thisPtr, TrustLevel* trustLevel)
     {
+        if (trustLevel is null)
+        {
+            return WellKnownErrorCodes.E_POINTER;
+        }
+
         *trustLevel = TrustLevel.BaseTrust;
 
         return WellKnownErrorCodes.S_OK;

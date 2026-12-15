@@ -405,6 +405,12 @@ public class Test_ArrayProperties
     }
 
     [TestMethod]
+    public void ReceiveArray_NullOutputPointers_ReturnEPointer()
+    {
+        RunRuntimeFixture("null-receive-array-outputs");
+    }
+
+    [TestMethod]
     [DataRow("string", "success")]
     [DataRow("string", "managed")]
     [DataRow("type", "success")]

@@ -435,6 +435,7 @@ internal partial class InteropMethodDefinitionFactory
             CilLocalVariable loc_3_hresult = new(interopReferences.Int32);
 
             // Labels for jumps
+            CilInstruction ldc_i4_e_pointer = new(Ldc_I4, unchecked((int)0x80004003));
             CilInstruction nop_beforeTry = new(Nop);
             CilInstruction ldarg_0_tryStart = new(Ldarg_0);
             CilInstruction ldloc_3_returnHResult = new(Ldloc_3);
@@ -448,12 +449,16 @@ internal partial class InteropMethodDefinitionFactory
                 LocalVariables = { loc_0_thisObject, loc_1_firstObject, loc_2_secondObject, loc_3_hresult },
                 Instructions =
                 {
-                    // Return 'E_POINTER' if the argument is 'null'
+                    // Return 'E_POINTER' if either output pointer is 'null'
+                    { Ldarg_1 },
+                    { Ldc_I4_0 },
+                    { Conv_U },
+                    { Beq_S, ldc_i4_e_pointer.CreateLabel() },
                     { Ldarg_2 },
                     { Ldc_I4_0 },
                     { Conv_U },
                     { Bne_Un_S, nop_beforeTry.CreateLabel() },
-                    { Ldc_I4, unchecked((int)0x80004003) },
+                    { ldc_i4_e_pointer },
                     { Ret },
                     { nop_beforeTry },
 

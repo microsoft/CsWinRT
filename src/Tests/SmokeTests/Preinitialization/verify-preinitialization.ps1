@@ -110,7 +110,8 @@ foreach ($entry in @(
     @('WinRT.Projection', 'ABI.Authoring', 'Season'),
     @('WinRT.Projection', 'ABI.Authoring', 'Measurement')
 )) {
-    foreach ($suffix in @('ReferenceImpl', 'InterfaceEntriesImpl')) {
+    # This UWP fixture enables default ICustomPropertyProvider support, so expect tables containing that interface
+    foreach ($suffix in @('ReferenceImpl', 'WithCustomPropertyProviderInterfaceEntriesImpl')) {
         Assert-RootedType $entry[0] $entry[1] ($entry[2] + $suffix)
     }
 }

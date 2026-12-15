@@ -45,6 +45,11 @@ public static unsafe class IStringableImpl
     [UnmanagedCallersOnly(CallConvs = [typeof(CallConvMemberFunction)])]
     private static HRESULT ToString(void* thisPtr, HSTRING* value)
     {
+        if (value is null)
+        {
+            return WellKnownErrorCodes.E_POINTER;
+        }
+
         *value = null;
 
         try

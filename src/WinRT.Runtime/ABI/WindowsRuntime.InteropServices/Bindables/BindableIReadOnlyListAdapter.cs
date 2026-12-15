@@ -188,7 +188,7 @@ file static unsafe class BindableIReadOnlyListAdapterImpl
     [UnmanagedCallersOnly(CallConvs = [typeof(CallConvMemberFunction)])]
     private static HRESULT IndexOf(void* thisPtr, void* value, uint* index, bool* result)
     {
-        if (value is null || index is null || result is null)
+        if (index is null || result is null)
         {
             return WellKnownErrorCodes.E_POINTER;
         }

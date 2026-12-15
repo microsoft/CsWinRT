@@ -105,6 +105,59 @@ file static class AsyncStatusInterfaceEntriesImpl
 }
 
 /// <summary>
+/// The set of COM interface entries for <see cref="AsyncStatus"/> with the default custom property provider.
+/// </summary>
+file struct AsyncStatusWithCustomPropertyProviderInterfaceEntries
+{
+    public ComInterfaceEntry ICustomPropertyProvider;
+    public ComInterfaceEntry IReferenceOfAsyncStatus;
+    public ComInterfaceEntry IPropertyValue;
+    public ComInterfaceEntry IStringable;
+    public ComInterfaceEntry IWeakReferenceSource;
+    public ComInterfaceEntry IMarshal;
+    public ComInterfaceEntry IAgileObject;
+    public ComInterfaceEntry IInspectable;
+    public ComInterfaceEntry IUnknown;
+}
+
+/// <summary>
+/// The default-provider interface entries for <see cref="AsyncStatus"/>.
+/// </summary>
+file static class AsyncStatusWithCustomPropertyProviderInterfaceEntriesImpl
+{
+    /// <summary>
+    /// The interface entries, including the default custom property provider.
+    /// </summary>
+    [FixedAddressValueType]
+    public static readonly AsyncStatusWithCustomPropertyProviderInterfaceEntries Entries;
+
+    /// <summary>
+    /// Initializes <see cref="Entries"/>.
+    /// </summary>
+    static AsyncStatusWithCustomPropertyProviderInterfaceEntriesImpl()
+    {
+        Entries.ICustomPropertyProvider.IID = ICustomPropertyProviderImpl.IID;
+        Entries.ICustomPropertyProvider.Vtable = ICustomPropertyProviderImpl.Vtable;
+        Entries.IReferenceOfAsyncStatus.IID = WellKnownWindowsInterfaceIIDs.IID_IReferenceOfAsyncStatus;
+        Entries.IReferenceOfAsyncStatus.Vtable = IReferenceImpl.Int32Enum;
+        Entries.IPropertyValue.IID = WellKnownWindowsInterfaceIIDs.IID_IPropertyValue;
+        Entries.IPropertyValue.Vtable = IPropertyValueImpl.Int32EnumVtable;
+        Entries.IStringable.IID = WellKnownWindowsInterfaceIIDs.IID_IStringable;
+        Entries.IStringable.Vtable = IStringableImpl.Vtable;
+        Entries.IWeakReferenceSource.IID = WellKnownWindowsInterfaceIIDs.IID_IWeakReferenceSource;
+        Entries.IWeakReferenceSource.Vtable = IWeakReferenceSourceImpl.Vtable;
+        Entries.IMarshal.IID = WellKnownWindowsInterfaceIIDs.IID_IMarshal;
+        Entries.IMarshal.Vtable = IMarshalImpl.Vtable;
+        Entries.IAgileObject.IID = WellKnownWindowsInterfaceIIDs.IID_IAgileObject;
+        Entries.IAgileObject.Vtable = IAgileObjectImpl.Vtable;
+        Entries.IInspectable.IID = WellKnownWindowsInterfaceIIDs.IID_IInspectable;
+        Entries.IInspectable.Vtable = IInspectableImpl.Vtable;
+        Entries.IUnknown.IID = WellKnownWindowsInterfaceIIDs.IID_IUnknown;
+        Entries.IUnknown.Vtable = IUnknownImpl.Vtable;
+    }
+}
+
+/// <summary>
 /// A custom <see cref="WindowsRuntimeComWrappersMarshallerAttribute"/> implementation for <see cref="AsyncStatus"/>.
 /// </summary>
 internal sealed unsafe class AsyncStatusComWrappersMarshallerAttribute : WindowsRuntimeComWrappersMarshallerAttribute
@@ -118,6 +171,13 @@ internal sealed unsafe class AsyncStatusComWrappersMarshallerAttribute : Windows
     /// <inheritdoc/>
     public override ComInterfaceEntry* ComputeVtables(out int count)
     {
+        if (WindowsRuntimeFeatureSwitches.EnableDefaultCustomPropertyProviderSupport)
+        {
+            count = sizeof(AsyncStatusWithCustomPropertyProviderInterfaceEntries) / sizeof(ComInterfaceEntry);
+
+            return (ComInterfaceEntry*)Unsafe.AsPointer(in AsyncStatusWithCustomPropertyProviderInterfaceEntriesImpl.Entries);
+        }
+
         count = sizeof(AsyncStatusInterfaceEntries) / sizeof(ComInterfaceEntry);
 
         return (ComInterfaceEntry*)Unsafe.AsPointer(in AsyncStatusInterfaceEntriesImpl.Entries);
