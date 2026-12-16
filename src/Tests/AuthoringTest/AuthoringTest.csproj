@@ -45,6 +45,9 @@
       <!-- Keep build assets imported. -->
       <ExcludeAssets>compile;runtime</ExcludeAssets>
     </PackageReference>
+    <PackageReference Include="Microsoft.WindowsAppSDK.InteractiveExperiences">
+      <ExcludeAssets>compile;runtime</ExcludeAssets>
+    </PackageReference>
     <PackageReference Include="Microsoft.Web.WebView2">
       <ExcludeAssets>all</ExcludeAssets>
     </PackageReference>

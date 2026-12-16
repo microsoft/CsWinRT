@@ -1,9 +1,3 @@
-parameters:
-- name: 'IsGitHub'
-  displayName: 'GitHub Build'
-  type: boolean
-  default: false
-
 steps:    
   - task: NuGetAuthenticate@1
 
@@ -316,14 +310,3 @@ steps:
       script: |
         Write-Host "##vso[task.logissue type=error]One or more smoke tests failed. See above for details."
         exit 1
-
-  - ${{ if eq(parameters.IsGitHub, false) }}:
-
-  # NuGet signing
-    - task: onebranch.pipeline.signing@1
-      displayName: '🔒 Onebranch Signing for NuGet'
-      inputs:
-        command: sign
-        cp_code: 'CP-401405'
-        files_to_sign: Microsoft.Windows.CsWinRT.*.nupkg
-        search_root: $(ob_outputDirectory)\packages

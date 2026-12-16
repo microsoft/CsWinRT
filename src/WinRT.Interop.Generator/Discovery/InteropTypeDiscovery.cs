@@ -336,6 +336,11 @@ internal static partial class InteropTypeDiscovery
         {
             discoveryState.TrackUserDefinedType(typeSignature, interfaces.ToEquatableSet());
         }
+        else if (WindowsRuntimeTypeAnalyzer.TryGetProjectedWindowsRuntimeBaseClass(typeSignature, interopReferences, out _))
+        {
+            // Preserve opaque vtables, including for types whose only interfaces are generated COM interfaces
+            discoveryState.TrackRuntimeClassNameOnlyType(typeSignature);
+        }
 
         // Return the builder and set to the pool for reuse
         discoveryState.ReturnInterfaceSetBuilder(interfaces);

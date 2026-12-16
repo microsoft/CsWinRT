@@ -256,6 +256,7 @@
     <ClInclude Include="hostfxr_status.h" />
     <ClInclude Include="pch.h" />
     <ClInclude Include="resource.h" />
+    <ClInclude Include="WinRT.Host.Probing.h" />
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="dllmain.cpp" />

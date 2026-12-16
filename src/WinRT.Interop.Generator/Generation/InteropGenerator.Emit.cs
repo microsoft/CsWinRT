@@ -174,6 +174,7 @@ internal partial class InteropGenerator
             .Concat(discoveryState.IAsyncOperationWithProgress2Types)
             .Cast<TypeSignature>()
             .Concat(discoveryState.UserDefinedTypes)
+            .Concat(discoveryState.RuntimeClassNameOnlyTypes)
             .Concat(discoveryState.SzArrayAndVtableTypes.Keys)
             .Concat(discoveryState.UserDefinedVtableTypes.SelectMany(static types => types))
             .Concat(discoveryState.SzArrayAndVtableTypes.Values.SelectMany(static types => types));
@@ -2540,7 +2541,7 @@ internal partial class InteropGenerator
                 InteropTypeDefinitionBuilder.UserDefinedType.Proxy(
                     userDefinedType: input.Type,
                     vtableTypes: input.VtableTypes,
-                    comWrappersMarshallerAttributeType: input.Group.MarshallerAttributeType!,
+                    comWrappersMarshallerAttributeType: input.Group.MarshallerAttributeType,
                     interopDefinitions: interopDefinitions,
                     interopReferences: interopReferences,
                     module: module,
@@ -2556,6 +2557,36 @@ internal partial class InteropGenerator
             catch (Exception e)
             {
                 WellKnownInteropExceptions.UserDefinedTypeCodeGenerationError(input.Type.Name, e).ThrowOrAttach(e);
+            }
+        }
+
+        TypeSignatureEquatableSet emptyInterfaces = new(interopReferences.SignatureComparer);
+
+        foreach (TypeSignature type in inputs.EnumerateRuntimeClassNameOnlyTypes())
+        {
+            args.Token.ThrowIfCancellationRequested();
+
+            try
+            {
+                InteropTypeDefinitionBuilder.UserDefinedType.Proxy(
+                    userDefinedType: type,
+                    vtableTypes: emptyInterfaces,
+                    comWrappersMarshallerAttributeType: null,
+                    interopDefinitions: interopDefinitions,
+                    interopReferences: interopReferences,
+                    module: module,
+                    useWindowsUIXamlProjections: args.UseWindowsUIXamlProjections,
+                    proxyType: out TypeDefinition proxyType);
+
+                InteropTypeDefinitionBuilder.UserDefinedType.TypeMapAttributes(
+                    userDefinedType: type,
+                    proxyType: proxyType,
+                    interopReferences: interopReferences,
+                    module: module);
+            }
+            catch (Exception e)
+            {
+                WellKnownInteropExceptions.UserDefinedTypeCodeGenerationError(type.Name, e).ThrowOrAttach(e);
             }
         }
     }

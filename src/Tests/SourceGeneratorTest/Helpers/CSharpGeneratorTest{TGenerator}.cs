@@ -89,10 +89,11 @@ internal static class CSharpGeneratorTest<TGenerator>
     /// <param name="source">The input source to process.</param>
     /// <param name="languageVersion">The language version to use to run the test.</param>
     /// <param name="isCsWinRTComponent">Whether to set the <c>"CsWinRTComponent"</c> MSBuild property to <see langword="true"/>.</param>
+    /// <param name="publishAot">Whether to enable Native AOT exports.</param>
     /// <returns>The compiled assembly.</returns>
-    public static Assembly Compile(string source, LanguageVersion languageVersion = LanguageVersion.CSharp14, bool isCsWinRTComponent = false)
+    public static Assembly Compile(string source, LanguageVersion languageVersion = LanguageVersion.CSharp14, bool isCsWinRTComponent = false, bool publishAot = false)
     {
-        RunGenerator(source, languageVersion, isCsWinRTComponent, out Compilation compilation, out ImmutableArray<Diagnostic> diagnostics);
+        RunGenerator(source, languageVersion, isCsWinRTComponent, out Compilation compilation, out ImmutableArray<Diagnostic> diagnostics, publishAot);
 
         CollectionAssert.AreEquivalent((Diagnostic[])[], diagnostics);
 
@@ -143,19 +144,21 @@ internal static class CSharpGeneratorTest<TGenerator>
     /// <param name="isCsWinRTComponent">Whether to set the <c>"CsWinRTComponent"</c> MSBuild property to <see langword="true"/>.</param>
     /// <param name="compilation"><inheritdoc cref="GeneratorDriver.RunGeneratorsAndUpdateCompilation" path="/param[@name='outputCompilation']/node()"/></param>
     /// <param name="diagnostics"><inheritdoc cref="GeneratorDriver.RunGeneratorsAndUpdateCompilation" path="/param[@name='diagnostics']/node()"/></param>
+    /// <param name="publishAot">Whether to enable Native AOT exports.</param>
     private static void RunGenerator(
         string source,
         LanguageVersion languageVersion,
         bool isCsWinRTComponent,
         out Compilation compilation,
-        out ImmutableArray<Diagnostic> diagnostics)
+        out ImmutableArray<Diagnostic> diagnostics,
+        bool publishAot = false)
     {
         Compilation originalCompilation = CreateCompilation(source, languageVersion);
 
         // Create the generator driver with the D2D shader generator
         GeneratorDriver driver = CSharpGeneratorDriver.Create(
             generators: [new TGenerator().AsSourceGenerator()],
-            optionsProvider: new GlobalOptionsProvider(isCsWinRTComponent))
+            optionsProvider: new GlobalOptionsProvider(isCsWinRTComponent, publishAot))
             .WithUpdatedParseOptions(originalCompilation.SyntaxTrees.First().Options);
 
         // Run all source generators on the input source code
@@ -166,10 +169,11 @@ internal static class CSharpGeneratorTest<TGenerator>
     /// An <see cref="AnalyzerConfigOptionsProvider"/> exposing the MSBuild properties the generators read.
     /// </summary>
     /// <param name="isCsWinRTComponent">Whether <c>"CsWinRTComponent"</c> should be set to <see langword="true"/>.</param>
-    private sealed class GlobalOptionsProvider(bool isCsWinRTComponent) : AnalyzerConfigOptionsProvider
+    /// <param name="publishAot">Whether to enable Native AOT exports.</param>
+    private sealed class GlobalOptionsProvider(bool isCsWinRTComponent, bool publishAot) : AnalyzerConfigOptionsProvider
     {
         /// <inheritdoc/>
-        public override AnalyzerConfigOptions GlobalOptions { get; } = new Options(isCsWinRTComponent);
+        public override AnalyzerConfigOptions GlobalOptions { get; } = new Options(isCsWinRTComponent, publishAot);
 
         /// <inheritdoc/>
         public override AnalyzerConfigOptions GetOptions(SyntaxTree tree) => GlobalOptions;
@@ -178,12 +182,19 @@ internal static class CSharpGeneratorTest<TGenerator>
         public override AnalyzerConfigOptions GetOptions(AdditionalText textFile) => GlobalOptions;
 
         /// <inheritdoc/>
-        private sealed class Options(bool isCsWinRTComponent) : AnalyzerConfigOptions
+        private sealed class Options(bool isCsWinRTComponent, bool publishAot) : AnalyzerConfigOptions
         {
             /// <inheritdoc/>
             public override bool TryGetValue(string key, out string value)
             {
                 if (isCsWinRTComponent && key == "build_property.CsWinRTComponent")
+                {
+                    value = "true";
+
+                    return true;
+                }
+
+                if (publishAot && key == "build_property.PublishAot")
                 {
                     value = "true";
 

@@ -2518,6 +2518,13 @@ internal sealed class InteropReferences
     public MemberReference WindowsRuntimeComWrappersMarshallerAttribute_ctor => field ??= WindowsRuntimeComWrappersMarshallerAttribute.CreateConstructorReference(_corLibTypeFactory);
 
     /// <summary>
+    /// Gets the shared opaque-object marshaller constructor for proxies that only supply a runtime class name.
+    /// </summary>
+    public MemberReference ObjectComWrappersMarshallerAttribute_ctor => field ??= _windowsRuntimeModule
+        .CreateTypeReference("ABI.System"u8, "ObjectComWrappersMarshallerAttribute"u8)
+        .CreateConstructorReference(_corLibTypeFactory);
+
+    /// <summary>
     /// Gets the <see cref="MemberReference"/> for <c>WindowsRuntime.InteropServices.WindowsRuntimeComWrappersMarshallerAttribute.GetOrCreateComInterfaceForObject(object)</c>.
     /// </summary>
     public MemberReference WindowsRuntimeComWrappersMarshallerAttributeGetOrCreateComInterfaceForObject => field ??= WindowsRuntimeComWrappersMarshallerAttribute

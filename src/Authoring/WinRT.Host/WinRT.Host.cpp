@@ -2,6 +2,7 @@
 
 #include "pch.h"
 #include "hostfxr_status.h"
+#include "WinRT.Host.Probing.h"
 #include <filesystem>
 #include <sstream>
 
@@ -237,7 +238,9 @@ void init_runtime(const wchar_t* host_path, const wchar_t* host_config)
     }
 }
 
-std::wstring find_mapped_target_assembly(std::filesystem::path host_config, winrt::hstring class_id)
+std::wstring find_mapped_target_assembly(
+    std::filesystem::path const& host_config,
+    winrt::hstring const& class_id)
 {
     std::wstring target_assembly;
 
@@ -265,72 +268,6 @@ std::wstring find_mapped_target_assembly(std::filesystem::path host_config, winr
     }
 
     return target_assembly;
-}
-
-std::filesystem::path probe_for_target_assembly(std::filesystem::path host_module, winrt::hstring class_id)
-{
-    auto host_file = host_module.filename();
-    auto host_path = host_module;
-    host_path.remove_filename();
-
-    std::wstring target_path;
-
-    std::vector<std::wstring> probe_paths;
-
-    auto probe = [&](const wchar_t* suffix)
-    {
-        auto probe_path = target_path + suffix;
-        auto end = probe_paths.end();
-        if (std::find(probe_paths.begin(), end, probe_path) == end)
-        {
-            if (std::filesystem::exists(probe_path))
-            {
-                target_path = probe_path;
-                return true;
-            }
-            probe_paths.emplace_back(std::move(probe_path));
-        }
-        return false;
-    };
-
-    auto shorten_target_path = [&]()
-    {
-        std::size_t count = target_path.rfind('.');
-        if (count == std::wstring::npos)
-        {
-            target_path.clear();
-            return false;
-        }
-        target_path.resize(count);
-        return true;
-    };
-
-    auto probe_target = [&]()
-    {
-        while (!probe(L".Server.dll") && !probe(L".dll") && shorten_target_path()) {};
-        return !target_path.empty();
-    };
-
-    // Probe for target assembly by host name, if renamed (most common)
-    if (host_file.wstring() != L"winrt.host.dll")
-    {
-        probe_paths.push_back(host_module);
-        target_path = host_module;
-        target_path.resize(target_path.size() - 4);
-        if (probe_target())
-        {
-            return target_path;
-        }
-    }
-
-    // Probe for target assembly by runtime class name (less common)
-    target_path = host_path.wstring() + std::wstring(class_id.c_str());
-    if(probe_target())
-    {
-        return target_path;
-    }
-
-    return {};
 }
 
 EXTERN_C IMAGE_DOS_HEADER __ImageBase;

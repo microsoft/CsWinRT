@@ -1,6 +1,9 @@
 // Copyright (c) Microsoft Corporation.
 // Licensed under the MIT License.
 
+using System.Linq;
+using System.Reflection;
+using System.Runtime.InteropServices;
 using WindowsRuntime.SourceGenerator.Tests.Helpers;
 
 namespace WindowsRuntime.SourceGenerator.Tests;
@@ -16,6 +19,20 @@ namespace WindowsRuntime.SourceGenerator.Tests;
 [TestClass]
 public class Test_AuthoringExportTypesGenerator
 {
+    [TestMethod]
+    public void NativeExports_SystemImportsUseExactNamesAndSystem32()
+    {
+        Assembly assembly = CSharpGeneratorTest<AuthoringExportTypesGenerator>.Compile(
+            "public sealed class Component;",
+            isCsWinRTComponent: true,
+            publishAot: true);
+        MethodInfo import = assembly.GetTypes().SelectMany(type => type.GetMethods())
+            .Single(method => method.Name == "WindowsGetStringRawBuffer");
+
+        Assert.IsTrue(import.GetCustomAttribute<DllImportAttribute>()!.ExactSpelling);
+        Assert.AreEqual(DllImportSearchPath.System32, import.GetCustomAttribute<DefaultDllImportSearchPathsAttribute>()!.Paths);
+    }
+
     [TestMethod]
     public void ImplementableClass_DispatchesOnWindowsRuntimeClassName()
     {
