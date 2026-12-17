@@ -30,7 +30,8 @@ internal sealed class NativeProjectionFixture : IDisposable
         string resourceName,
         Func<string, string, string> createMetadata,
         string[]? additionalResources = null,
-        string[]? preprocessorSymbols = null)
+        string[]? preprocessorSymbols = null,
+        string includeNamespaces = "Contoso")
     {
         NativeProjectionFixture fixture = new();
         string directory = fixture.DirectoryPath;
@@ -38,7 +39,7 @@ internal sealed class NativeProjectionFixture : IDisposable
         {
             string input = createMetadata(directory, fileStem);
             string projection = CompileProjection(input, Path.Combine(directory, "projection"),
-                Path.Combine(directory, "WinRT.Projection.dll"));
+                Path.Combine(directory, "WinRT.Projection.dll"), includeNamespaces: includeNamespaces);
             string referenceDirectory = Directory.CreateDirectory(Path.Combine(directory, "reference")).FullName;
 
             // The interop generator needs an SDK reference and a nontrivial projected class hierarchy.
@@ -105,14 +106,16 @@ internal sealed class NativeProjectionFixture : IDisposable
 
     public void Dispose() => Directory.Delete(DirectoryPath, recursive: true);
 
-    public static string CompileProjection(string input, string output, string assembly, bool referenceProjection = false)
+    public static string CompileProjection(string input, string output, string assembly, bool referenceProjection = false,
+        string includeNamespaces = "Contoso")
     {
-        GenerateProjection(input, output, referenceProjection, Path.GetFileNameWithoutExtension(assembly));
+        GenerateProjection(input, output, referenceProjection, Path.GetFileNameWithoutExtension(assembly), includeNamespaces);
         return ProjectionWriterRunner.CompileSources(Directory.GetFiles(output, "*.cs").Select(File.ReadAllText),
             assembly, referenceProjection);
     }
 
-    public static void GenerateProjection(string input, string output, bool referenceProjection, string outputAssemblyName = "WinRT.Sdk.Projection")
+    public static void GenerateProjection(string input, string output, bool referenceProjection, string outputAssemblyName = "WinRT.Sdk.Projection",
+        string includeNamespaces = "Contoso")
     {
         Directory.CreateDirectory(output);
         string response = Path.Combine(output, "projection.rsp");
@@ -122,7 +125,7 @@ internal sealed class NativeProjectionFixture : IDisposable
             $"--output-directory {output}",
             $"--assembly-name {outputAssemblyName}",
             "--target-framework net10.0",
-            "--include-namespaces Contoso",
+            $"--include-namespaces {includeNamespaces}",
             $"--reference-projection {referenceProjection.ToString().ToLowerInvariant()}"
         ]);
         // Allows red/green verification against a preserved tool build, without changing product sources.
