@@ -6,8 +6,11 @@
 
   <Target Name="GetNetHostDir" Outputs="$(NetHostDir)">
     <PropertyGroup>
-      <NetHostDir>$(NetCoreTargetingPackRoot)/../$(NetHostSdkSubFolder)packs/Microsoft.NETCore.App.Host.$(NETCoreSdkRuntimeIdentifier)/$(BundledNETCoreAppPackageVersion)/runtimes/$(NETCoreSdkRuntimeIdentifier)/native</NetHostDir>
+      <NetHostDir>$(NetCoreTargetingPackRoot)\Microsoft.NETCore.App.Host.$(NETCoreSdkRuntimeIdentifier)\$(BundledNETCoreAppPackageVersion)\runtimes\$(NETCoreSdkRuntimeIdentifier)\native</NetHostDir>
+      <!-- Repository CI and optional local SDK setup place architecture-specific SDKs in subfolders beside the main SDK's packs directory. -->
+      <NetHostDir Condition="!Exists('$(NetHostDir)\nethost.h')">$(NetCoreTargetingPackRoot)\..\$(NetHostSdkSubFolder)packs\Microsoft.NETCore.App.Host.$(NETCoreSdkRuntimeIdentifier)\$(BundledNETCoreAppPackageVersion)\runtimes\$(NETCoreSdkRuntimeIdentifier)\native</NetHostDir>
     </PropertyGroup>
+    <Error Condition="!Exists('$(NetHostDir)\nethost.h')" Text="The native hosting pack for $(NETCoreSdkRuntimeIdentifier) was not found at '$(NetHostDir)'." />
     <Message Text="NetHostDir: $(NetHostDir)" Importance="high" />
   </Target>
 

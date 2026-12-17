@@ -6,7 +6,6 @@
 
 using System;
 using System.Collections.Generic;
-using System.IO;
 using System.Reflection;
 using System.Runtime.Loader;
 using System.Threading;
@@ -49,7 +48,7 @@ public static class Shim
         {
             Assembly assembly = LoadInDefaultContext(targetAssembly);
 
-            Type managedExportsType = GetManagedExportsType(assembly, targetAssembly);
+            Type managedExportsType = GetManagedExportsType(assembly);
             if (managedExportsType == null)
             {
                 return REGDB_E_READREGDB;
@@ -87,7 +86,7 @@ public static class Shim
     /// how the merged <c>WinRT.Component.dll</c> that native consumers host is resolved (to its dispatcher
     /// <c>ABI.WinRT.Component.ManagedExports</c>), as it does not carry the attribute.
     /// </remarks>
-    private static Type GetManagedExportsType(Assembly assembly, string targetAssembly)
+    private static Type GetManagedExportsType(Assembly assembly)
     {
         const string ExportsTypeAttributeName = "WindowsRuntime.InteropServices.WindowsRuntimeComponentAssemblyExportsTypeAttribute";
 
@@ -101,7 +100,8 @@ public static class Shim
         }
 
         // ABI.<ModuleName>.ManagedExports.GetActivationFactory(ReadOnlySpan<char>) -> void*
-        string moduleName = Path.GetFileNameWithoutExtension(targetAssembly);
+        // The native host can probe a renamed file, so use its assembly identity rather than its deployed filename
+        string moduleName = assembly.GetName().Name;
 
         return assembly.GetType($"ABI.{moduleName}.ManagedExports");
     }

@@ -4,10 +4,6 @@
     <Platforms>x64;x86</Platforms>
     <Nullable>enable</Nullable>
     <CsWinRTEnabled>false</CsWinRTEnabled>
-    <_HostProbeTestsPlatform Condition="'$(Platform)' == 'x86'">Win32</_HostProbeTestsPlatform>
-    <_HostProbeTestsPlatform Condition="'$(_HostProbeTestsPlatform)' == ''">x64</_HostProbeTestsPlatform>
-    <BuildHostProbeTests Condition="'$(BuildHostProbeTests)' == '' and '$(MSBuildRuntimeType)' == 'Full'">true</BuildHostProbeTests>
-    <BuildHostProbeTests Condition="'$(BuildHostProbeTests)' == ''">false</BuildHostProbeTests>
 
     <!-- Match the netstandard task's runtime marshalling for CsWin32's SetLastError handling -->
     <GenerateDisableRuntimeMarshallingAttribute>false</GenerateDisableRuntimeMarshallingAttribute>
@@ -47,12 +43,6 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\HostProbeTests\HostProbeTests.vcxproj"
-                      Condition="'$(BuildHostProbeTests)' == 'true'"
-                      ReferenceOutputAssembly="false"
-                      SkipGetTargetFrameworkProperties="true"
-                      SetPlatform="Platform=$(_HostProbeTestsPlatform)"
-                      Private="false" />
     <ProjectReference Include="..\..\WinRT.Runtime\WinRT.Runtime.csproj"
                       UndefineProperties="BuildToolArch;PublishBuildTool;RuntimeIdentifier;SelfContained;Platform" />
     <!--
@@ -78,9 +68,6 @@
   </ItemGroup>
 
   <ItemGroup>
-    <AssemblyMetadata Include="HostProbeTestsPath"
-                      Value="$(MSBuildThisFileDirectory)..\HostProbeTests\bin\$(_HostProbeTestsPlatform)\$(Configuration)\HostProbeTests.exe" />
-    <AssemblyMetadata Include="HostProbeTestsRequired" Value="$(BuildHostProbeTests)" />
     <AssemblyMetadata Include="InteropGeneratorAssemblyPath"
                       Value="$(MSBuildThisFileDirectory)..\..\WinRT.Interop.Generator\bin\$(Configuration)\net10.0\cswinrtinteropgen.dll" />
     <AssemblyMetadata Include="NetStandard20ReferenceDirectory"

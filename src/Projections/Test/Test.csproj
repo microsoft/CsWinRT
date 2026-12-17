@@ -40,8 +40,4 @@
     <CsWinRTInputs Include="$(PkgMicrosoft_WindowsAppSDK_WinUI)/metadata/*.winmd" />
   </ItemGroup>
 
-  <ItemGroup>
-    <Compile Remove="TestHost.ProbeByHost.cs" />
-  </ItemGroup>
-
 </Project>
