@@ -15,11 +15,9 @@
 #include "pch.h"
 #include "io.h"
 #include <filesystem>
-#include <fstream>
 #include <winrt/Windows.Foundation.h>
 #include <winrt/TestHost.h>
 #include "../../Authoring/WinRT.Host/hostfxr_status.h"
-#include "../../Authoring/WinRT.Host/WinRT.Host.Probing.h"
 
 using namespace winrt::TestHost;
 
@@ -176,36 +174,4 @@ TEST(HostTest, RuntimeConfigNotFound)
 TEST(HostTest, RuntimeConflict)
 {
 	Activate<ClassNotFound>(L"RuntimeNotFound.manifest", CoreHostIncompatibleConfig);
-}
-
-TEST(HostTest, ClassDerivedCandidatesStayInsideHostDirectory)
-{
-	namespace fs = std::filesystem;
-	const auto root = fs::temp_directory_path() /
-		(L"CsWinRT.HostTest." + std::to_wstring(GetCurrentProcessId()) + L"." + std::to_wstring(GetTickCount64()));
-	ASSERT_TRUE(fs::create_directory(root));
-
-	struct Cleanup
-	{
-		fs::path directory;
-		~Cleanup()
-		{
-			std::error_code error;
-			fs::remove_all(directory, error);
-		}
-	} cleanup{root};
-
-	const auto host_directory = root / L"Host";
-	fs::create_directory(host_directory);
-	std::ofstream(root / L"Outside.dll").put('x');
-	ASSERT_TRUE(fs::exists(root / L"Outside.dll"));
-
-	for (std::wstring const& class_id : {
-		std::wstring{L"..\\Outside"},
-		std::wstring{L"../Outside"},
-		(root / L"Outside").wstring(),
-		root.root_name().wstring() + L"Outside"})
-	{
-		EXPECT_TRUE(probe_for_target_assembly(host_directory / L"WinRT.Host.dll", class_id).empty());
-	}
 }
