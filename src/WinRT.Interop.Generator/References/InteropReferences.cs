@@ -148,6 +148,15 @@ internal sealed class InteropReferences
         publicKeyOrToken: WellKnownPublicKeyTokens.SystemObjectModel);
 
     /// <summary>
+    /// Gets the <see cref="AssemblyReference"/> for <c>System.Collections.dll</c>.
+    /// </summary>
+    public AssemblyReference SystemCollections => field ??= new AssemblyReference(
+        name: "System.Collections"u8,
+        version: new Version(10, 0, 0, 0),
+        publicKey: false,
+        publicKeyOrToken: WellKnownPublicKeyTokens.SystemCollections);
+
+    /// <summary>
     /// Gets the <see cref="AssemblyReference"/> for <c>System.ComponentModel.dll</c>.
     /// </summary>
     /// <remarks><inheritdoc cref="SystemRuntimeInteropServices" path="/remarks/node()"/></remarks>
@@ -536,6 +545,11 @@ internal sealed class InteropReferences
     /// Gets the <see cref="AsmResolver.DotNet.TypeReference"/> for <see cref="System.Collections.ObjectModel.ReadOnlyCollection{T}"/>.
     /// </summary>
     public TypeReference ReadOnlyCollection1 => field ??= _corLibTypeFactory.CorLibScope.CreateTypeReference("System.Collections.ObjectModel"u8, "ReadOnlyCollection`1"u8);
+
+    /// <summary>
+    /// Gets the <see cref="AsmResolver.DotNet.TypeReference"/> for <see cref="System.Collections.Generic.List{T}"/>.
+    /// </summary>
+    public TypeReference List1 => field ??= SystemCollections.CreateTypeReference("System.Collections.Generic"u8, "List`1"u8);
 
     /// <summary>
     /// Gets the <see cref="AsmResolver.DotNet.TypeReference"/> for <see cref="System.Collections.Specialized.NotifyCollectionChangedAction"/>.
@@ -2248,13 +2262,24 @@ internal sealed class InteropReferences
                 _corLibTypeFactory.Int32]));
 
     /// <summary>
-    /// Gets the <see cref="MemberReference"/> for <c>WindowsRuntime.InteropServices.IListAdapter&lt;string&gt;.IndexOf</c>.
+    /// Gets the <see cref="MemberReference"/> for the optimized array-search overload of <c>WindowsRuntime.InteropServices.IListAdapter&lt;string&gt;.IndexOf</c>.
     /// </summary>
-    public MemberReference IListAdapterOfStringIndexOf => field ??= IListAdapterExtensions
+    public MemberReference IListAdapterOfStringArrayIndexOf => field ??= IListAdapterExtensions
         .CreateMemberReference("IndexOf"u8, MethodSignature.CreateStatic(
             returnType: _corLibTypeFactory.Boolean,
             parameterTypes: [
-                IList1.MakeGenericReferenceType([_corLibTypeFactory.String]),
+                _corLibTypeFactory.String.MakeSzArrayType(),
+                ReadOnlySpanChar,
+                _corLibTypeFactory.UInt32.MakeByReferenceType()]));
+
+    /// <summary>
+    /// Gets the <see cref="MemberReference"/> for the optimized list-search overload of <c>WindowsRuntime.InteropServices.IListAdapter&lt;string&gt;.IndexOf</c>.
+    /// </summary>
+    public MemberReference IListAdapterOfStringListIndexOf => field ??= IListAdapterExtensions
+        .CreateMemberReference("IndexOf"u8, MethodSignature.CreateStatic(
+            returnType: _corLibTypeFactory.Boolean,
+            parameterTypes: [
+                List1.MakeGenericReferenceType([_corLibTypeFactory.String]),
                 ReadOnlySpanChar,
                 _corLibTypeFactory.UInt32.MakeByReferenceType()]));
 

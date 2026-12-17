@@ -1,6 +1,7 @@
 // Copyright (c) Microsoft Corporation.
 // Licensed under the MIT License.
 
+using System;
 using System.Runtime.InteropServices;
 using AsmResolver.DotNet;
 using AsmResolver.DotNet.Code.Cil;
@@ -962,6 +963,8 @@ internal partial class InteropTypeDefinitionBuilder
         /// <param name="emitState">The emit state for this invocation.</param>
         /// <param name="module">The interop module being built.</param>
         /// <param name="implType">The resulting implementation type.</param>
+        /// <param name="generateOptimizedArraySearchVtable">Whether to emit the optimized string-array search vtable.</param>
+        /// <param name="generateOptimizedListSearchVtable">Whether to emit the optimized list search vtable.</param>
         public static void ImplType(
             GenericInstanceTypeSignature listType,
             TypeDefinition vftblType,
@@ -969,7 +972,9 @@ internal partial class InteropTypeDefinitionBuilder
             InteropReferences interopReferences,
             InteropGeneratorEmitState emitState,
             ModuleDefinition module,
-            out TypeDefinition implType)
+            out TypeDefinition implType,
+            bool generateOptimizedArraySearchVtable,
+            bool generateOptimizedListSearchVtable)
         {
             TypeSignature elementType = listType.TypeArguments[0];
 
@@ -997,7 +1002,8 @@ internal partial class InteropTypeDefinitionBuilder
                 readOnlyListType: listType,
                 indexOfMethod: interopReferences.IListAdapter1IndexOf(elementType),
                 interopReferences: interopReferences,
-                emitState: emitState);
+                emitState: emitState,
+                useOptimizedStringSearch: false);
 
             // Define the 'SetAt' method
             MethodDefinition setAtMethod = InteropMethodDefinitionFactory.IList1Impl.SetAt(
@@ -1044,6 +1050,20 @@ internal partial class InteropTypeDefinitionBuilder
                 interopReferences: interopReferences,
                 emitState: emitState);
 
+            Span<MethodDefinition> vtableMethods = [
+                getAtMethod,
+                sizeMethod,
+                getViewMethod,
+                indexOfMethod,
+                setAtMethod,
+                insertAtMethod,
+                removeAtMethod,
+                appendMethod,
+                removeAtEndMethod,
+                clearMethod,
+                getManyMethod,
+                replaceAllMethod];
+
             Impl(
                 interfaceType: ComInterfaceType.InterfaceIsIInspectable,
                 ns: InteropUtf8NameFactory.TypeNamespace(listType, interopReferences.RuntimeContext),
@@ -1053,22 +1073,22 @@ internal partial class InteropTypeDefinitionBuilder
                 interopReferences: interopReferences,
                 module: module,
                 implType: out implType,
-                vtableMethods: [
-                    getAtMethod,
-                    sizeMethod,
-                    getViewMethod,
-                    indexOfMethod,
-                    setAtMethod,
-                    insertAtMethod,
-                    removeAtMethod,
-                    appendMethod,
-                    removeAtEndMethod,
-                    clearMethod,
-                    getManyMethod,
-                    replaceAllMethod]);
+                vtableMethods: vtableMethods);
 
             // Track the type (it may be needed by COM interface entries for user-defined types)
             emitState.TrackTypeDefinition(implType, listType, "Impl");
+
+            StringListSearchImplTypes(
+                listType: listType,
+                vftblType: vftblType,
+                interopDefinitions: interopDefinitions,
+                interopReferences: interopReferences,
+                emitState: emitState,
+                module: module,
+                vtableMethods: vtableMethods,
+                indexOfSlot: 3,
+                generateOptimizedArraySearchVtable: generateOptimizedArraySearchVtable,
+                generateOptimizedListSearchVtable: generateOptimizedListSearchVtable);
         }
 
         /// <summary>

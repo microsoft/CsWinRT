@@ -444,7 +444,9 @@ internal partial class InteropTypeDefinitionBuilder
                 interopDefinitions: interopDefinitions,
                 interopReferences: interopReferences,
                 emitState: emitState,
-                useWindowsUIXamlProjections: useWindowsUIXamlProjections));
+                useWindowsUIXamlProjections: useWindowsUIXamlProjections,
+                searchKind: arrayType.BaseType.IsTypeOfString() ? StringListSearchKind.OptimizedArray : StringListSearchKind.General,
+                readOnlySearchKind: arrayType.BaseType.IsTypeOfString() ? StringListSearchKind.OptimizedArray : StringListSearchKind.General));
 
             var propertyValueImpl = InteropImplTypeResolver.GetSzArrayTypeImpl(arrayType, interopReferences);
 

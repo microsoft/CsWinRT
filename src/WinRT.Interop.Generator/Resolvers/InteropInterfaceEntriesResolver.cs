@@ -105,13 +105,17 @@ internal static class InteropInterfaceEntriesResolver
     /// <param name="emitState">The emit state for this invocation.</param>
     /// <param name="useWindowsUIXamlProjections">Whether to use <c>Windows.UI.Xaml</c> projections.</param>
     /// <param name="orderedVtableTypes">The prepared interface order for user-defined types, if available.</param>
+    /// <param name="searchKind">The <c>IVector&lt;string&gt;</c> vtable implementation to use for the concrete receiver.</param>
+    /// <param name="readOnlySearchKind">The <c>IVectorView&lt;string&gt;</c> vtable implementation to use for the concrete receiver.</param>
     public static IEnumerable<InteropInterfaceEntryInfo> EnumerateMetadataInterfaceEntries(
         TypeSignatureEquatableSet vtableTypes,
         InteropDefinitions interopDefinitions,
         InteropReferences interopReferences,
         InteropGeneratorEmitState emitState,
         bool useWindowsUIXamlProjections,
-        IReadOnlyList<TypeSignature>? orderedVtableTypes = null)
+        IReadOnlyList<TypeSignature>? orderedVtableTypes = null,
+        StringListSearchKind searchKind = StringListSearchKind.General,
+        StringListSearchKind readOnlySearchKind = StringListSearchKind.General)
     {
         // Equivalent sets can have different insertion orders after parallel discovery
         foreach (TypeSignature typeSignature in orderedVtableTypes ?? vtableTypes.OrderByFullyQualifiedTypeName(interopReferences.RuntimeContext))
@@ -124,6 +128,22 @@ internal static class InteropInterfaceEntriesResolver
                     type: genericTypeSignature,
                     interopDefinitions: interopDefinitions,
                     emitState: emitState);
+
+                // A receiver can customize 'IList<string>.IndexOf' independently of its 'IReadOnlyList<string>' count and indexer.
+                // Select the vtable implementation for this interface only.
+                if ((searchKind != StringListSearchKind.General || readOnlySearchKind != StringListSearchKind.General) &&
+                    genericTypeSignature.TypeArguments[0].IsTypeOfString())
+                {
+                    StringListSearchKind interfaceSearchKind =
+                        interopReferences.SignatureComparer.Equals(genericTypeSignature.GenericType, interopReferences.IList1) ? searchKind :
+                        interopReferences.SignatureComparer.Equals(genericTypeSignature.GenericType, interopReferences.IReadOnlyList1) ? readOnlySearchKind :
+                        StringListSearchKind.General;
+
+                    if (interfaceSearchKind != StringListSearchKind.General)
+                    {
+                        get_VtableMethod = emitState.LookupTypeDefinition(genericTypeSignature, interfaceSearchKind.GetImplementationName()).GetMethod("get_Vtable"u8);
+                    }
+                }
 
                 yield return new WindowsRuntimeInterfaceEntryInfo(get_IIDMethod, get_VtableMethod);
 

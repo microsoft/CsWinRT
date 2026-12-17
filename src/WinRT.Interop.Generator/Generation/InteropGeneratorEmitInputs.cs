@@ -190,6 +190,16 @@ internal sealed class InteropGeneratorEmitInputs
         return UserDefinedTypes.VtableGroups;
     }
 
+    /// <summary>Gets whether any receiver requires the optimized list search vtable for <c>IVector&lt;string&gt;</c>.</summary>
+    public bool RequiresOptimizedListSearchVtable => _discoveryState.OptimizedListSearchTypes.Count > 0;
+
+    /// <summary>Gets whether any receiver requires the optimized list search vtable for <c>IVectorView&lt;string&gt;</c>.</summary>
+    public bool RequiresOptimizedReadOnlyListSearchVtable => _discoveryState.OptimizedReadOnlyListSearchTypes.Count > 0;
+
+    /// <summary>Gets whether string arrays require optimized search vtables for vectors and vector views.</summary>
+    public bool RequiresOptimizedArraySearchVtables =>
+        _discoveryState.SzArrayAndVtableTypes.Keys.Any(static array => array.BaseType.IsTypeOfString());
+
     /// <summary>Enumerates user-defined proxy inputs in global canonical type order.</summary>
     /// <returns>Each type's own canonical interface set and its shared group.</returns>
     public IEnumerable<UserDefinedTypeInput> EnumerateUserDefinedAndVtableTypes()
@@ -223,10 +233,16 @@ internal sealed class InteropGeneratorEmitInputs
             .ThenBy(static pair => pair.Type, comparer)
             .Select(static pair => (pair.Type, pair.VtableTypes));
 
-        // Equal interface sets share generated marshallers. The identity map avoids rehashing
+        // Equal interface sets and vtable implementations share generated marshallers. The identity map avoids rehashing
         // a shared canonical set for every user type, without treating distinct equal sets as different groups.
-        Dictionary<TypeSignatureEquatableSet, UserDefinedVtableGroup> groupsBySet = [];
-        Dictionary<TypeSignatureEquatableSet, UserDefinedVtableGroup> groupsByIdentity = new(ReferenceEqualityComparer.Instance);
+        Dictionary<TypeSignatureEquatableSet, UserDefinedVtableGroup>[] groupsBySet = [[], [], [], []];
+        Dictionary<TypeSignatureEquatableSet, UserDefinedVtableGroup>[] groupsByIdentity =
+            [
+                new(ReferenceEqualityComparer.Instance),
+                new(ReferenceEqualityComparer.Instance),
+                new(ReferenceEqualityComparer.Instance),
+                new(ReferenceEqualityComparer.Instance)
+            ];
         List<UserDefinedVtableGroup> groups = [];
         UserDefinedTypeInput[] types = new UserDefinedTypeInput[imported.Length];
         int index = 0;
@@ -237,21 +253,30 @@ internal sealed class InteropGeneratorEmitInputs
         {
             _token.ThrowIfCancellationRequested();
 
+            bool useOptimizedListSearch = _discoveryState.OptimizedListSearchTypes.Contains(type);
+            bool useOptimizedReadOnlyListSearch = _discoveryState.OptimizedReadOnlyListSearchTypes.Contains(type);
+
+            // Both string collection vtable implementations must match before receivers with equal interface sets can share a marshaller
+            int policyIndex = (useOptimizedListSearch ? 1 : 0) | (useOptimizedReadOnlyListSearch ? 2 : 0);
+
             ref UserDefinedVtableGroup? identityGroup = ref CollectionsMarshal.GetValueRefOrAddDefault(
-                dictionary: groupsByIdentity,
+                dictionary: groupsByIdentity[policyIndex],
                 key: vtableTypes,
                 exists: out _);
 
             if (identityGroup is null)
             {
                 ref UserDefinedVtableGroup? semanticGroup = ref CollectionsMarshal.GetValueRefOrAddDefault(
-                    dictionary: groupsBySet,
+                    dictionary: groupsBySet[policyIndex],
                     key: vtableTypes,
                     exists: out _);
 
                 if (semanticGroup is null)
                 {
-                    semanticGroup = new(type, vtableTypes, comparer);
+                    semanticGroup = new(
+                        type, vtableTypes, comparer,
+                        useOptimizedListSearch ? StringListSearchKind.OptimizedList : StringListSearchKind.General,
+                        useOptimizedReadOnlyListSearch ? StringListSearchKind.OptimizedList : StringListSearchKind.General);
                     groups.Add(semanticGroup);
                 }
 

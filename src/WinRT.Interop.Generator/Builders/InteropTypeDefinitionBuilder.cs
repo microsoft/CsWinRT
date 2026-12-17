@@ -408,7 +408,7 @@ internal static partial class InteropTypeDefinitionBuilder
     /// <param name="interopReferences">The <see cref="InteropReferences"/> instance to use.</param>
     /// <param name="module">The interop module being built.</param>
     /// <param name="implType">The resulting implementation type.</param>
-    /// <param name="vtableMethods">The set of implementation methods for the implementation type.</param>
+    /// <param name="vtableMethods">The implementation methods. Methods already declared on another type retain that owner and become assembly-accessible so the new vtable can reference them.</param>
     private static void Impl(
         [ConstantExpected] ComInterfaceType interfaceType,
         Utf8String ns,
@@ -479,7 +479,14 @@ internal static partial class InteropTypeDefinitionBuilder
         // Add all implementation methods, at the right offset
         foreach (MethodDefinition method in vtableMethods)
         {
-            implType.Methods.Add(method);
+            if (method.DeclaringType is null)
+            {
+                implType.Methods.Add(method);
+            }
+            else
+            {
+                method.IsAssembly = true;
+            }
 
             FieldDefinition vtableSlot = vftblType.Fields[vtableOffset++];
 

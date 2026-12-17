@@ -254,6 +254,10 @@ internal sealed partial class InteropGenerationFingerprint
         WriteTypes(writer, _state.IAsyncOperationWithProgress2Types);
         WriteTypeMappings(writer, _state.SzArrayAndVtableTypes);
         WriteTypeMappings(writer, _state.UserDefinedAndVtableTypes);
+
+        // Interface remapping can change either string collection vtable implementation without changing the receiver's interface set
+        WriteTypes(writer, _state.OptimizedListSearchTypes);
+        WriteTypes(writer, _state.OptimizedReadOnlyListSearchTypes);
     }
 
     /// <summary>

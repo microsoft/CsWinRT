@@ -228,10 +228,12 @@ internal partial class InteropMethodDefinitionFactory
         /// <summary>
         /// Creates a <see cref="MethodDefinition"/> for the <c>IndexOf</c> export method.
         /// </summary>
-        /// <param name="readOnlyListType">The <see cref="TypeSignature"/> for the <see cref="System.Collections.Generic.IReadOnlyList{T}"/> type.</param>
-        /// <param name="indexOfMethod">The adapter method to invoke on <paramref name="readOnlyListType"/>.</param>
+        /// <param name="readOnlyListType">The constructed <see cref="System.Collections.Generic.IReadOnlyList{T}"/> or <see cref="System.Collections.Generic.IList{T}"/> interface.</param>
+        /// <param name="indexOfMethod">The adapter to invoke, unless the general read-only string-search adapter is selected.</param>
         /// <param name="interopReferences">The <see cref="InteropReferences"/> instance to use.</param>
         /// <param name="emitState">The emit state for this invocation.</param>
+        /// <param name="useOptimizedStringSearch">Whether to pass string queries to the search adapter as <c>ReadOnlySpan&lt;char&gt;</c> rather than <see cref="string"/> values.</param>
+        /// <param name="receiverType">The receiver type passed to the adapter, or <see langword="null"/> to use <paramref name="readOnlyListType"/>.</param>
         /// <remarks>
         /// This method can also be used to define the <c>IndexOf</c> method for <see cref="System.Collections.Generic.IList{T}"/> interfaces.
         /// </remarks>
@@ -239,9 +241,12 @@ internal partial class InteropMethodDefinitionFactory
             GenericInstanceTypeSignature readOnlyListType,
             MemberReference indexOfMethod,
             InteropReferences interopReferences,
-            InteropGeneratorEmitState emitState)
+            InteropGeneratorEmitState emitState,
+            bool useOptimizedStringSearch = true,
+            TypeSignature? receiverType = null)
         {
             TypeSignature elementType = readOnlyListType.TypeArguments[0];
+            receiverType ??= readOnlyListType;
 
             // Define the 'IndexOf' method as follows:
             //
@@ -262,9 +267,9 @@ internal partial class InteropMethodDefinitionFactory
             };
 
             // Declare the local variables:
-            //   [0]: '<READONLY_LIST_TYPE>' (for 'thisObject')
+            //   [0]: '<RECEIVER_TYPE>' (for 'thisObject')
             //   [1]: 'int' (the 'HRESULT' to return)
-            CilLocalVariable loc_0_thisObject = new(readOnlyListType);
+            CilLocalVariable loc_0_thisObject = new(receiverType);
             CilLocalVariable loc_1_hresult = new(interopReferences.Int32);
 
             // Labels for jumps
@@ -278,11 +283,11 @@ internal partial class InteropMethodDefinitionFactory
             MemberReference adapterIndexOfMethod;
 
             // Get the target 'IndexOf' method (we can optimize for 'string' types)
-            if (elementType.IsTypeOfString())
+            if (elementType.IsTypeOfString() && useOptimizedStringSearch &&
+                interopReferences.SignatureComparer.Equals(receiverType, readOnlyListType) &&
+                interopReferences.SignatureComparer.Equals(readOnlyListType.GenericType, interopReferences.IReadOnlyList1))
             {
-                adapterIndexOfMethod = interopReferences.SignatureComparer.Equals(readOnlyListType.GenericType, interopReferences.IReadOnlyList1)
-                    ? interopReferences.IReadOnlyListAdapterOfStringIndexOf
-                    : interopReferences.IListAdapterOfStringIndexOf;
+                adapterIndexOfMethod = interopReferences.IReadOnlyListAdapterOfStringIndexOf;
             }
             else
             {
@@ -311,7 +316,7 @@ internal partial class InteropMethodDefinitionFactory
 
                     // '.try' code
                     { ldarg_0_tryStart },
-                    { Call, interopReferences.ComInterfaceDispatchGetInstance.MakeGenericInstanceMethod([readOnlyListType]) },
+                    { Call, interopReferences.ComInterfaceDispatchGetInstance.MakeGenericInstanceMethod([receiverType]) },
                     { Stloc_0 },
                     { Ldarg_3 },
                     { Ldloc_0 },
@@ -347,7 +352,7 @@ internal partial class InteropMethodDefinitionFactory
             };
 
             // If the element type is 'string', we use 'ReadOnlySpan<char>' to avoid an allocation
-            TypeSignature parameterType = elementType.IsTypeOfString()
+            TypeSignature parameterType = elementType.IsTypeOfString() && useOptimizedStringSearch
                 ? interopReferences.ReadOnlySpanChar
                 : elementType;
 

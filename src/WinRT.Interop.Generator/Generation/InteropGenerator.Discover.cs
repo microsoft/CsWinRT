@@ -17,6 +17,7 @@ using WindowsRuntime.Generator.Extensions;
 using WindowsRuntime.Generator.References;
 using WindowsRuntime.InteropGenerator.Discovery;
 using WindowsRuntime.InteropGenerator.Errors;
+using WindowsRuntime.InteropGenerator.Helpers;
 using WindowsRuntime.InteropGenerator.Models;
 using WindowsRuntime.InteropGenerator.References;
 
@@ -149,6 +150,29 @@ internal partial class InteropGenerator
 
         // Discover the list types that 'NotifyCollectionChangedEventArgs' uses for its changed items
         DiscoverCollectionChangedListTypes(args, discoveryState);
+
+        // Resolve concrete interface mappings after all user-defined receiver types have been discovered
+        InteropReferences interopReferences = CreateDiscoveryInteropReferences(outputModule, discoveryState);
+        StringListSearchClassifier stringListSearch = new(interopReferences, discoveryState.DispatchIndex);
+        GenericInstanceTypeSignature stringList = interopReferences.IList1.MakeGenericReferenceType([interopReferences.String]);
+        GenericInstanceTypeSignature readOnlyStringList = interopReferences.IReadOnlyList1.MakeGenericReferenceType([interopReferences.String]);
+
+        foreach ((TypeSignature type, TypeSignatureEquatableSet interfaces) in discoveryState.UserDefinedAndVtableTypes)
+        {
+            args.Token.ThrowIfCancellationRequested();
+
+            if (interfaces.Any(candidate => signatureComparer.Equals(candidate, stringList)) &&
+                stringListSearch.CanUseOptimizedListSearch(type))
+            {
+                discoveryState.TrackOptimizedListSearchType(type);
+            }
+
+            if (interfaces.Any(candidate => signatureComparer.Equals(candidate, readOnlyStringList)) &&
+                stringListSearch.CanUseOptimizedReadOnlyListSearch(type))
+            {
+                discoveryState.TrackOptimizedReadOnlyListSearchType(type);
+            }
+        }
 
         // We want to ensure the state will never be mutated after this method completes
         discoveryState.MakeReadOnly();
