@@ -207,7 +207,7 @@ internal partial class InteropTypeDefinitionBuilder
         public static void Proxy(
             TypeSignature userDefinedType,
             TypeSignatureEquatableSet vtableTypes,
-            TypeDefinition comWrappersMarshallerAttributeType,
+            TypeDefinition? comWrappersMarshallerAttributeType,
             InteropDefinitions interopDefinitions,
             InteropReferences interopReferences,
             ModuleDefinition module,
@@ -297,13 +297,17 @@ internal partial class InteropTypeDefinitionBuilder
             }
             else
             {
-                // For non-authored user-defined types, get the most derived Windows Runtime interface to use for the
-                // runtime class name. The interfaces the CCW exposes are used, rather than being read back off the
-                // type, so this also works for the types that cannot be resolved (see notes above).
-                if (!WindowsRuntimeTypeAnalyzer.TryGetMostDerivedWindowsRuntimeInterfaceType(
-                    interfaceTypes: vtableTypes,
-                    interopReferences: interopReferences,
-                    interfaceType: out TypeSignature? interfaceType))
+                // Prefer the nearest projected base without changing the interfaces exposed by the CCW.
+                // Otherwise use the exposed interfaces, including for types that cannot be resolved.
+                if (!(userDefinedTypeDefinition is not null &&
+                    WindowsRuntimeTypeAnalyzer.TryGetProjectedWindowsRuntimeBaseClass(
+                        type: userDefinedType,
+                        interopReferences: interopReferences,
+                        baseClass: out TypeSignature? runtimeClassNameType)) &&
+                    !WindowsRuntimeTypeAnalyzer.TryGetMostDerivedWindowsRuntimeInterfaceType(
+                        interfaceTypes: vtableTypes,
+                        interopReferences: interopReferences,
+                        interfaceType: out runtimeClassNameType))
                 {
                     // We should always find at least one Windows Runtime interface, or the user-defined type wouldn't have
                     // been added to the set of exposed types during discovery. However, let's validate that here too.
@@ -314,7 +318,7 @@ internal partial class InteropTypeDefinitionBuilder
                     ns: InteropUtf8NameFactory.TypeNamespace(userDefinedType, interopReferences.RuntimeContext),
                     name: InteropUtf8NameFactory.TypeName(userDefinedType, interopDefinitions),
                     mappedMetadata: null,
-                    runtimeClassName: RuntimeClassNameGenerator.GetRuntimeClassName(interfaceType, interopReferences.RuntimeContext, useWindowsUIXamlProjections),
+                    runtimeClassName: RuntimeClassNameGenerator.GetRuntimeClassName(runtimeClassNameType, interopReferences.RuntimeContext, useWindowsUIXamlProjections),
                     metadataTypeName: null,
                     mappedType: null,
                     referenceType: null,
@@ -322,6 +326,12 @@ internal partial class InteropTypeDefinitionBuilder
                     interopReferences: interopReferences,
                     module: module,
                     out proxyType);
+            }
+
+            if (comWrappersMarshallerAttributeType is null)
+            {
+                // Name-only subclasses reuse the exact opaque-object vtables instead of generating new interface entries
+                proxyType.CustomAttributes.Add(new CustomAttribute(interopReferences.ObjectComWrappersMarshallerAttribute_ctor));
             }
         }
 

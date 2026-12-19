@@ -237,20 +237,18 @@ internal static unsafe partial class DefaultCustomPropertyProviderTests
             string className = HStringMarshaller.ConvertToManaged(runtimeClassName);
 
 #if TEST_WINUI
-            const string ControlRuntimeClassName = "Microsoft.UI.Composition.IAnimationObject";
             const string ProviderRuntimeClassName = "Microsoft.UI.Xaml.Data.ICustomPropertyProvider";
-            const string ApplicationRuntimeClassName = "Microsoft.UI.Xaml.IApplicationOverrides";
 #else
-            const string ControlRuntimeClassName = "Windows.UI.Composition.IAnimationObject";
             const string ProviderRuntimeClassName = "Windows.UI.Xaml.Data.ICustomPropertyProvider";
-            const string ApplicationRuntimeClassName = "Windows.UI.Xaml.IApplicationOverrides";
 #endif
             string expectedClassName = expectedRuntimeClassName ?? (value switch
             {
-                UIElement => ControlRuntimeClassName,
-                StringableDependencyObject or NonXamlObject or NonXamlValue => "Windows.Foundation.IStringable",
-                ExplicitProviderDependencyObject or ExplicitNonXamlProvider or ExplicitValueProvider => ProviderRuntimeClassName,
-                ApplicationProbe => ApplicationRuntimeClassName,
+                Control => typeof(Control).FullName,
+                FrameworkElement => typeof(FrameworkElement).FullName,
+                DependencyObject => typeof(DependencyObject).FullName,
+                Application => typeof(Application).FullName,
+                NonXamlObject or NonXamlValue => "Windows.Foundation.IStringable",
+                ExplicitNonXamlProvider or ExplicitValueProvider => ProviderRuntimeClassName,
                 _ => "Object"
             });
 

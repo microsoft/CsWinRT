@@ -156,13 +156,17 @@ internal sealed unsafe class WindowsRuntimeDllModule
     /// <returns>The <c>HRESULT</c> for the operation.</returns>
     public HRESULT GetActivationFactoryUnsafe(string runtimeClassName, out void* activationFactory)
     {
+        activationFactory = null;
+
         // Use a fast-pass 'HSTRING' and invoke the export to get the activation factory for the class
         fixed (char* runtimeClassIdPtr = runtimeClassName)
         fixed (void** activationFactoryPtr = &activationFactory)
         {
             HStringMarshaller.ConvertToUnmanagedUnsafe(runtimeClassIdPtr, runtimeClassName.Length, out HStringReference reference);
 
-            return _dllGetActivationFactory(reference.HString, activationFactoryPtr);
+            HRESULT hresult = _dllGetActivationFactory(reference.HString, activationFactoryPtr);
+
+            return hresult.Succeeded && *activationFactoryPtr is null ? WellKnownErrorCodes.E_UNEXPECTED : hresult;
         }
     }
 

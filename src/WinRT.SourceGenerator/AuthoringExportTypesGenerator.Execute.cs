@@ -482,6 +482,7 @@ public partial class AuthoringExportTypesGenerator
                 {
                     /// <see href="https://learn.microsoft.com/windows/win32/api/winstring/nf-winstring-windowsgetstringrawbuffer"/>
                     [DllImport("api-ms-win-core-winrt-string-l1-1-0.dll", EntryPoint = "WindowsGetStringRawBuffer", ExactSpelling = true)]
+                    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
                     [SupportedOSPlatform("windows6.2")]
                     public static unsafe extern char* WindowsGetStringRawBuffer(HSTRING @string, uint* length);
                 }

@@ -9,6 +9,7 @@
       "Projections\\Benchmark\\Benchmark.csproj",
       "Projections\\Test\\Test.csproj",
       "Projections\\TestHost.ProbeByClass\\TestHost.ProbeByClass.csproj",
+      "Projections\\TestHost.ProbeByHost\\TestHost.ProbeByHost.csproj",
       "Projections\\TestImplementWinMDTypes\\TestImplementWinMDTypes.csproj",
       "Projections\\TestPublicExclusiveTo\\TestPublicExclusiveTo.csproj",
       "Projections\\TestSubset\\TestSubset.csproj",

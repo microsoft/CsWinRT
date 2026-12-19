@@ -15,6 +15,34 @@ namespace WindowsRuntime.InteropGenerator.Helpers;
 internal static class WindowsRuntimeTypeAnalyzer
 {
     /// <summary>
+    /// Tries to retrieve the nearest projected Windows Runtime base class of a user-defined type.
+    /// </summary>
+    /// <param name="type">The user-defined type whose base classes are inspected.</param>
+    /// <param name="interopReferences">The <see cref="InteropReferences"/> instance to use.</param>
+    /// <param name="baseClass">The nearest projected base class, if found.</param>
+    /// <returns>Whether a projected base class was found.</returns>
+    public static bool TryGetProjectedWindowsRuntimeBaseClass(
+        TypeSignature type,
+        InteropReferences interopReferences,
+        [NotNullWhen(true)] out TypeSignature? baseClass)
+    {
+        foreach (TypeSignature baseType in type.EnumerateBaseTypes(interopReferences))
+        {
+            // Custom-mapped managed classes do not provide a projected base's Windows Runtime interfaces
+            if (baseType.Resolve(interopReferences.RuntimeContext)?.IsProjectedWindowsRuntimeClassType is true)
+            {
+                baseClass = baseType;
+
+                return true;
+            }
+        }
+
+        baseClass = null;
+
+        return false;
+    }
+
+    /// <summary>
     /// Tries to retrieve the most derived Windows Runtime interface type out of a set of interfaces.
     /// </summary>
     /// <param name="interfaceTypes">The interfaces to select from (i.e. those the CCW for some type exposes).</param>

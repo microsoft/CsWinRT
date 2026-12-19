@@ -97,10 +97,21 @@
     </Project>
     <Project Path="Projections/TestHost.ProbeByClass/TestHost.ProbeByClass.csproj">
       <BuildDependency Project="WinRT.Projection.Ref.Generator/WinRT.Projection.Ref.Generator.csproj" />
+      <BuildDependency Project="WinRT.Projection.Generator/WinRT.Projection.Generator.csproj" />
+      <BuildDependency Project="WinRT.Interop.Generator/WinRT.Interop.Generator.csproj" />
       <Platform Solution="*|ARM64" Project="ARM64" />
       <Platform Solution="*|x64" Project="x64" />
       <Platform Solution="*|x86" Project="x86" />
-      <Build Project="false" />
+      <Build Solution="*|ARM64" Project="false" />
+    </Project>
+    <Project Path="Projections/TestHost.ProbeByHost/TestHost.ProbeByHost.csproj">
+      <BuildDependency Project="WinRT.Projection.Ref.Generator/WinRT.Projection.Ref.Generator.csproj" />
+      <BuildDependency Project="WinRT.Projection.Generator/WinRT.Projection.Generator.csproj" />
+      <BuildDependency Project="WinRT.Interop.Generator/WinRT.Interop.Generator.csproj" />
+      <Platform Solution="*|ARM64" Project="ARM64" />
+      <Platform Solution="*|x64" Project="x64" />
+      <Platform Solution="*|x86" Project="x86" />
+      <Build Solution="*|ARM64" Project="false" />
     </Project>
     <Project Path="Projections/TestImplementWinMDTypes/TestImplementWinMDTypes.csproj">
       <BuildDependency Project="WinRT.Projection.Ref.Generator/WinRT.Projection.Ref.Generator.csproj" />
@@ -265,7 +276,8 @@
       <Build Project="false" />
     </Project>
     <Project Path="Tests/HostTest/HostTest.vcxproj" Id="b511b7c9-c8e2-47ed-a0d1-538c00747d30">
-      <Build Project="false" />
+      <Platform Solution="*|x86" Project="Win32" />
+      <Build Solution="*|ARM64" Project="false" />
     </Project>
     <Project Path="Tests/ImplGeneratorTest/ImplGeneratorTest.csproj">
       <Platform Solution="*|ARM64" Project="ARM64" />
