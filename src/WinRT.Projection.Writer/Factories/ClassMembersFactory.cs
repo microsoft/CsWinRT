@@ -1,6 +1,7 @@
 // Copyright (c) Microsoft Corporation.
 // Licensed under the MIT License.
 
+using System.Collections.Generic;
 using AsmResolver.DotNet;
 using AsmResolver.DotNet.Signatures;
 using WindowsRuntime.ProjectionWriter.Generation;
@@ -25,6 +26,81 @@ namespace WindowsRuntime.ProjectionWriter.Factories;
 /// </remarks>
 internal static partial class ClassMembersFactory
 {
+    /// <summary>
+    /// Checks the projected members of ancestor runtime classes for a member hidden by a new declaration.
+    /// </summary>
+    internal static bool HasInheritedMember(ProjectionEmitContext context, TypeDefinition type, string name, string? methodKey = null)
+    {
+        while (type.HasNonObjectBaseType() && type.BaseType?.TryResolve(context.Cache.RuntimeContext) is { } baseType)
+        {
+            HashSet<TypeDefinition> visited = [];
+            Stack<TypeDefinition> interfaces = new();
+
+            foreach (InterfaceImplementation implementation in baseType.Interfaces)
+            {
+                if (implementation.TryResolveTypeDef(context.Cache, out TypeDefinition? iface))
+                {
+                    interfaces.Push(iface);
+                }
+            }
+
+            foreach (KeyValuePair<string, AttributedType> entry in AttributedTypes.Get(baseType, context.Cache))
+            {
+                if (entry.Value is { Statics: true, Type: { } iface })
+                {
+                    interfaces.Push(iface);
+                }
+            }
+
+            while (interfaces.TryPop(out TypeDefinition? iface))
+            {
+                if (!visited.Add(iface))
+                {
+                    continue;
+                }
+
+                foreach (PropertyDefinition property in iface.Properties)
+                {
+                    (MethodDefinition? getter, MethodDefinition? setter) = property.GetMethods();
+
+                    if (property.GetRawName() == name && (getter ?? setter) is { IsRemoved: false })
+                    {
+                        return true;
+                    }
+                }
+
+                foreach (EventDefinition evt in iface.Events)
+                {
+                    if (evt.GetRawName() == name && evt.AddMethod is { IsRemoved: false })
+                    {
+                        return true;
+                    }
+                }
+
+                foreach (MethodDefinition method in iface.GetNonSpecialMethods())
+                {
+                    if (!method.IsRemoved && method.GetRawName() == name
+                        && (methodKey is null || new MethodSignatureInfo(method).GetDedupeKey(name) == methodKey))
+                    {
+                        return true;
+                    }
+                }
+
+                foreach (InterfaceImplementation implementation in iface.Interfaces)
+                {
+                    if (implementation.TryResolveTypeDef(context.Cache, out TypeDefinition? required))
+                    {
+                        interfaces.Push(required);
+                    }
+                }
+            }
+
+            type = baseType;
+        }
+
+        return false;
+    }
+
     /// <summary>
     /// Returns true if the given interface implementation should appear in the class's inheritance list
     /// (i.e., it has [Overridable], or is not [ExclusiveTo], or includeExclusiveInterface is set).

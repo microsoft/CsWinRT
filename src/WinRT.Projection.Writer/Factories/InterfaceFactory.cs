@@ -264,7 +264,7 @@ internal static class InterfaceFactory
             // name exists on a base interface (typically the getter-only counterpart). This hides
             // the inherited member.
             string newKeyword = (getter is null && setter is not null
-                && TryFindPropertyInBaseInterfaces(context.Cache, type, prop.GetRawName(), out _))
+                && TryFindPropertyInBaseInterfaces(context.Cache, type, prop.GetRawName(), out _, projectedOnly: true))
                 ? "new " : string.Empty;
             string propType = WritePropType(context, prop);
 
@@ -315,7 +315,7 @@ internal static class InterfaceFactory
     /// interface needs the <c>new</c> modifier to hide the base getter). When found, the base
     /// interface where the property was declared is returned via <paramref name="foundInterface"/>.
     /// </summary>
-    internal static bool TryFindPropertyInBaseInterfaces(MetadataCache cache, TypeDefinition type, string propName, [NotNullWhen(true)] out TypeDefinition? foundInterface)
+    internal static bool TryFindPropertyInBaseInterfaces(MetadataCache cache, TypeDefinition type, string propName, [NotNullWhen(true)] out TypeDefinition? foundInterface, bool projectedOnly = false)
     {
         if (string.IsNullOrEmpty(propName))
         {
@@ -324,7 +324,7 @@ internal static class InterfaceFactory
         }
 
         HashSet<TypeDefinition> visited = [];
-        return TryFindPropertyInBaseInterfacesRecursive(cache, type, propName, type, visited, out foundInterface);
+        return TryFindPropertyInBaseInterfacesRecursive(cache, type, propName, type, visited, out foundInterface, projectedOnly);
     }
 
     /// <summary>
@@ -398,7 +398,7 @@ internal static class InterfaceFactory
         return false;
     }
 
-    private static bool TryFindPropertyInBaseInterfacesRecursive(MetadataCache cache, TypeDefinition type, string propName, TypeDefinition excludeInterface, HashSet<TypeDefinition> visited, [NotNullWhen(true)] out TypeDefinition? foundInterface)
+    private static bool TryFindPropertyInBaseInterfacesRecursive(MetadataCache cache, TypeDefinition type, string propName, TypeDefinition excludeInterface, HashSet<TypeDefinition> visited, [NotNullWhen(true)] out TypeDefinition? foundInterface, bool projectedOnly = false)
     {
         foreach (InterfaceImplementation impl in type.Interfaces)
         {
@@ -408,6 +408,11 @@ internal static class InterfaceFactory
             }
 
             if (!impl.TryResolveTypeDef(cache, out TypeDefinition? baseIface))
+            {
+                continue;
+            }
+
+            if (projectedOnly && !ShouldIncludeInterfaceInInheritance(impl, baseIface.IsExclusiveTo, includeExclusiveInterface: false))
             {
                 continue;
             }
@@ -429,7 +434,7 @@ internal static class InterfaceFactory
                 return true;
             }
 
-            if (TryFindPropertyInBaseInterfacesRecursive(cache, baseIface, propName, excludeInterface, visited, out foundInterface))
+            if (TryFindPropertyInBaseInterfacesRecursive(cache, baseIface, propName, excludeInterface, visited, out foundInterface, projectedOnly))
             {
                 return true;
             }

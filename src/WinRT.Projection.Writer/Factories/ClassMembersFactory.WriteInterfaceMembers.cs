@@ -309,6 +309,12 @@ internal static partial class ClassMembersFactory
                 methodSpecForThis = returnsInt ? "override " : (methodSpecForThis + "new ");
             }
 
+            if (methodSpecForThis != "override " && !methodSpecForThis.EndsWith("new ", StringComparison.Ordinal)
+                && HasInheritedMember(context, classType, name, key))
+            {
+                methodSpecForThis += "new ";
+            }
+
             if (isGenericInterface && !string.IsNullOrEmpty(genericInteropType))
             {
                 // Emit UnsafeAccessor static extern + body that dispatches through it.
@@ -407,7 +413,7 @@ internal static partial class ClassMembersFactory
                 {
                     PropTypeText = InterfaceFactory.WritePropType(context, prop, genericContext),
                     Access = access,
-                    MethodSpec = methodSpec,
+                    MethodSpec = methodSpec + (HasInheritedMember(context, classType, name) ? "new " : string.Empty),
                     IsOverridable = isOverridable,
                     OverridableInterface = isOverridable ? originalInterface : null,
                     DeprecationAccessor = accessor,

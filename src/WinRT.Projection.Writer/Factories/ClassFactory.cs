@@ -463,7 +463,7 @@ internal static class ClassFactory
 
             writer.WriteIf(!string.IsNullOrEmpty(propertyPlat), propertyPlat);
 
-            writer.Write($"public static {s.PropTypeText} {kv.Key}");
+            writer.Write($"public static {(ClassMembersFactory.HasInheritedMember(context, type, kv.Key) ? "new " : string.Empty)}{s.PropTypeText} {kv.Key}");
 
             // Getter-only -> expression body; otherwise -> accessor block (matches truth).
             // In ref mode, all accessor bodies emit '=> throw null;'

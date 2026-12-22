@@ -3,8 +3,6 @@
     <!--
       Don't fail builds for well known warnings in projections that are lower priority:
 
-      "CS0108: 'PivotItemDataAutomationPeer.Realize()' hides inherited member 'ItemAutomationPeer.Realize()'. Use the new keyword if hiding was intended."
-      "CS0109: The member 'IChatMessage2.Status' does not hide an accessible member. The new keyword is not required."
       "CS0114: 'IUnSealedCustomEquals.GetHashCode()' hides inherited member 'object.GetHashCode()'. To make the current member
           override that implementation, add the override keyword. Otherwise add the new keyword."
       "CS1591: Missing XML comment for publicly visible type or member 'CoreDragDropManager'."
@@ -14,7 +12,7 @@
       "CA2257: The 'ABI.Windows.Foundation.Collections.IMapChangedEventArgs<K>.Vftbl' member on the 'ABI.Windows.Foundation.Collections.IMapChangedEventArgs<K>'
           type should be marked 'static' as 'ABI.Windows.Foundation.Collections.IMapChangedEventArgs<K>' has the 'DynamicInterfaceImplementationAttribute' applied"
     -->
-    <WarningsNotAsErrors>$(WarningsNotAsErrors);CS0108;CS0109;CS0114;CS1591;CS0219;CS0628;CS0660;CA2257</WarningsNotAsErrors>
+    <WarningsNotAsErrors>$(WarningsNotAsErrors);CS0114;CS1591;CS0219;CS0628;CS0660;CA2257</WarningsNotAsErrors>
 
     <!-- Projection settings -->
     <CsWinRTGenerateReferenceProjection>true</CsWinRTGenerateReferenceProjection>

@@ -171,8 +171,9 @@ internal static class ProjectionWriterRunner
     /// <param name="inputPaths">The comma-separated metadata input paths or SDK tokens.</param>
     /// <param name="includeNamespaces">The comma-separated namespace or type filters.</param>
     /// <param name="outputAssemblyName">The simple name of the assembly compiling the generated sources.</param>
+    /// <param name="idicExclusiveTo">Whether to emit exclusive interfaces in implementation projections.</param>
     /// <returns>The contents of each generated source file.</returns>
-    public static string[] GenerateSources(bool referenceProjection, string inputPaths, string includeNamespaces, string outputAssemblyName = "Projection")
+    public static string[] GenerateSources(bool referenceProjection, string inputPaths, string includeNamespaces, string outputAssemblyName = "Projection", bool idicExclusiveTo = false)
     {
         string toolPath = GetRequiredFilePath("ProjectionRefGeneratorAssemblyPath");
         string workingDirectory = Path.Combine(Path.GetTempPath(), $"ProjectionWriterTest_{Guid.NewGuid():N}");
@@ -193,7 +194,8 @@ internal static class ProjectionWriterRunner
                 $"--assembly-name {outputAssemblyName}",
                 "--target-framework net10.0",
                 $"--include-namespaces {includeNamespaces}",
-                $"--reference-projection {(referenceProjection ? "true" : "false")}"
+                $"--reference-projection {(referenceProjection ? "true" : "false")}",
+                $"--idic-exclusive-to {(idicExclusiveTo ? "true" : "false")}"
             ]);
 
             (int exitCode, string output) = Run(toolPath, $"@{responseFile}");
