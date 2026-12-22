@@ -123,12 +123,6 @@
     </ItemGroup>
   </Target>
   <ItemGroup>
-    <Reference Include="AuthoringTest">
-      <HintPath>..\AuthoringTest\bin\$(_WinMDPlatform)\$(Configuration)\net10.0-windows10.0.26100.1\win-$(Platform)\AuthoringTest.winmd</HintPath>
-      <IsWinMDFile>true</IsWinMDFile>
-    </Reference>
-  </ItemGroup>
-  <ItemGroup>
     <!-- Manifest is only needed for JIT hosting (non-NativeAOT). -->
     <Manifest Condition="!('$(Configuration)' == 'Release' and '$(Platform)' == 'x64')" Include="AuthoringConsumptionTest.exe.manifest" />
   </ItemGroup>

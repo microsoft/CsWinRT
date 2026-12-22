@@ -164,7 +164,7 @@ $privateAssetsConsumptionProject = [IO.Path]::Combine($smokeTestsRoot, 'PrivateA
 $componentUsingProjectionProject = [IO.Path]::Combine($smokeTestsRoot, 'ComponentUsingProjection', 'ComponentUsingProjection.csproj')
 
 # Version the 'Projection' smoke test is packed with, and that 'ComponentUsingProjection' consumes.
-$projectionPackageVersion = '1.0.0'
+$projectionPackageVersion = '1.0.0-smoke'
 
 # Resolve the package source to an absolute path (NuGet rejects relative '--source' values).
 $resolvedPackageSource = (Resolve-Path -Path $PackageSource).Path

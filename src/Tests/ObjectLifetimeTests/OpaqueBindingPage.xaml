@@ -18,8 +18,8 @@
             </local:OpaqueElementSource>
         </Grid.Tag>
 
-        <!-- These are native Binding paths, not x:Bind or manually set targets. -->
-        <StackPanel>
+        <!-- Opaque DP lookup is the test: do not replace these paths with x:Bind or generated providers. -->
+        <StackPanel x:SuppressXamlTrimWarnings="True">
             <Border
                 x:Name="IsOnScreenTarget"
                 x:FieldModifier="internal"

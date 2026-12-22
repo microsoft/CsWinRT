@@ -951,8 +951,8 @@ namespace winrt::TestComponentCSharp::implementation
     void Class::EnumPairProperty(Windows::Foundation::Collections::IKeyValuePair<TestComponentCSharp::EnumValue, TestComponentCSharp::EnumStruct> const& value)
     {
         _enumPair = value;
-        _enumPair.Key();
-        _enumPair.Value();
+        (void)_enumPair.Key();
+        (void)_enumPair.Value();
     }
 
     TestComponentCSharp::ProvideUri Class::GetUriDelegate() noexcept
