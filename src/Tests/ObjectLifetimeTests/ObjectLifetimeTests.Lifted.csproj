@@ -7,13 +7,16 @@
         <ApplicationManifest>app.manifest</ApplicationManifest>
         <Platforms>x86;x64;arm64</Platforms>
         <RuntimeIdentifiers>win-x86;win-x64;win-arm64</RuntimeIdentifiers>
-        <EnableMsixTooling>True</EnableMsixTooling>
+        <WindowsPackageType Condition="'$(WindowsPackageType)' == ''">None</WindowsPackageType>
+        <EnableMsixTooling Condition="'$(WindowsPackageType)' == 'None'">false</EnableMsixTooling>
+        <EnableMsixTooling Condition="'$(WindowsPackageType)' != 'None'">true</EnableMsixTooling>
         <PublishProfile>win-$(Platform).pubxml</PublishProfile>
         <PrepareMsixPackageDependsOn></PrepareMsixPackageDependsOn>
         <PublishReadyToRun>false</PublishReadyToRun>
         <WindowsAppSDKVerifyWinrtRuntimeVersion>false</WindowsAppSDKVerifyWinrtRuntimeVersion>
-        <WindowsPackageType>MSIX</WindowsPackageType>
         <UseWinUI>true</UseWinUI>
+        <EnableMSTestRunner>true</EnableMSTestRunner>
+        <StartupObject>ObjectLifetimeTests.Lifted.Program</StartupObject>
         <WindowsAppSDKSelfContained>true</WindowsAppSDKSelfContained>
         <UseRidGraph>true</UseRidGraph>
         <AppxIncludeWindowsMetadataReferenceFromProjectReferences>false</AppxIncludeWindowsMetadataReferenceFromProjectReferences>
@@ -30,7 +33,7 @@
         <None Remove="RealMainPage.xaml" />
         <None Remove="Tests\RealMainPage.xaml" />
     </ItemGroup>
-    <ItemGroup>
+    <ItemGroup Condition="'$(WindowsPackageType)' != 'None'">
         <AppxManifest Include="Package.appxmanifest">
             <SubType>Designer</SubType>
         </AppxManifest>
@@ -41,7 +44,7 @@
         <FrameworkReference Remove="Microsoft.Windows.SDK.NET.Ref.Xaml" />
         <RuntimeHostConfigurationOption Include="System.Runtime.Loader.UseRidGraph" Value="true" />
     </ItemGroup>
-    <ItemGroup>
+    <ItemGroup Condition="'$(WindowsPackageType)' != 'None'">
         <Content Include="Images\LockScreenLogo.scale-200.png" />
         <Content Include="Images\SplashScreen.scale-200.png" />
         <Content Include="Images\Square150x150Logo.scale-200.png" />
@@ -55,13 +58,20 @@
     </ItemGroup>
 
     <ItemGroup>
-        <PackageReference Include="Microsoft.TestPlatform.TestHost">
-            <ExcludeAssets>build</ExcludeAssets>
-        </PackageReference>
+        <PackageReference Include="Microsoft.Testing.Extensions.TrxReport" />
         <PackageReference Include="MSTest.TestAdapter"/>
         <PackageReference Include="MSTest.TestFramework"/>
         <PackageReference Include="Newtonsoft.Json" />
     </ItemGroup>
+
+    <Target Name="_CsWinRTRemoveStalePackagedTestContainer" BeforeTargets="PrepareForBuild"
+            Condition="'$(WindowsPackageType)' == 'None'">
+        <Delete Files="$(TargetDir)$(MSBuildProjectName).build.appxrecipe" />
+    </Target>
+
+    <!-- MTP normally adds these sources at CoreCompile, after WinUI's preliminary compile -->
+    <Target Name="_CsWinRTGenerateTestingPlatformSources" BeforeTargets="XamlPreCompile"
+            DependsOnTargets="_GenerateTestingPlatformEntryPoint;_GenerateAutoRegisteredExtensions;_IncludeGenerateTestingPlatformEntryPointIntoCompilation;_IncludeGenerateAutoRegisteredExtensionsIntoCompilation" />
 
     <ItemGroup>
         <ProjectReference Include="..\..\Projections\Windows\Windows.csproj" />
