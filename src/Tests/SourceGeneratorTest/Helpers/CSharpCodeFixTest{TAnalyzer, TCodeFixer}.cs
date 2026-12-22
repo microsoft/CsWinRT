@@ -41,7 +41,7 @@ internal sealed class CSharpCodeFixTest<TAnalyzer, TCodeFixer> : CSharpCodeFixTe
         string winrtRuntimeAssemblyLocation = typeof(ComWrappersSupport).Assembly.Location;
 
         // Given we use a different nuget feed, we pass nuget.config.
-        string nugetConfigFilePath = Path.Combine(Path.GetDirectoryName(winrtRuntimeAssemblyLocation), "nuget.config");
+        string nugetConfigFilePath = Path.Combine(Path.GetDirectoryName(typeof(CSharpCodeFixTest<TAnalyzer, TCodeFixer>).Assembly.Location), "nuget.config");
 
         ReferenceAssemblies = ReferenceAssemblies.Net.Net80.WithNuGetConfigFilePath(nugetConfigFilePath);
         TestState.AdditionalReferences.Add(MetadataReference.CreateFromFile(winrtRuntimeAssemblyLocation));
