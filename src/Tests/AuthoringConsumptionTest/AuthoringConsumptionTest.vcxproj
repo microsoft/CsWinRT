@@ -122,6 +122,13 @@
       <ReferenceCopyLocalPaths Include="$(NativeLibraryPublishedDllPath)" />
     </ItemGroup>
   </Target>
+  <!-- NativeAOT skips the managed project references, but C++/WinRT still needs the component metadata. -->
+  <ItemGroup Condition="'$(Configuration)' == 'Release' and '$(Platform)' == 'x64'">
+    <Reference Include="AuthoringTest">
+      <HintPath>$(NativeLibraryOutputFolder)AuthoringTest.winmd</HintPath>
+      <IsWinMDFile>true</IsWinMDFile>
+    </Reference>
+  </ItemGroup>
   <ItemGroup>
     <!-- Manifest is only needed for JIT hosting (non-NativeAOT). -->
     <Manifest Condition="!('$(Configuration)' == 'Release' and '$(Platform)' == 'x64')" Include="AuthoringConsumptionTest.exe.manifest" />

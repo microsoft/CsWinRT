@@ -4,7 +4,7 @@
 
   <ItemGroup Condition="'$(TargetFrameworkIdentifier)' == '.NETCoreApp'">
     <AssemblyAttribute Include="System.Runtime.Versioning.SupportedOSPlatformAttribute">
-      <_Parameter1>windows10.0.10240.0</_Parameter1>
+      <_Parameter1>windows10.0.17763.0</_Parameter1>
     </AssemblyAttribute>
   </ItemGroup>
 
