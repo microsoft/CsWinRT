@@ -74,6 +74,11 @@ public static class WindowsRuntimeFeatureSwitches
     private const string EnableOpaqueRcwMarshallingPropertyName = "CSWINRT_ENABLE_OPAQUE_RCW_MARSHALLING";
 
     /// <summary>
+    /// The configuration property name for <see cref="EnableBaseGCPressure"/>.
+    /// </summary>
+    private const string EnableBaseGCPressurePropertyName = "CSWINRT_ENABLE_BASE_GC_PRESSURE";
+
+    /// <summary>
     /// Gets a value indicating whether or not manifest free WinRT activation is supported (defaults to <see langword="true"/>).
     /// </summary>
     [FeatureSwitchDefinition(EnableManifestFreeActivationPropertyName)]
@@ -132,6 +137,12 @@ public static class WindowsRuntimeFeatureSwitches
     /// </summary>
     [FeatureSwitchDefinition(EnableOpaqueRcwMarshallingPropertyName)]
     public static bool EnableOpaqueRcwMarshalling { get; } = GetConfigurationValue(EnableOpaqueRcwMarshallingPropertyName, defaultValue: false);
+
+    /// <summary>
+    /// Gets a value indicating whether or not each native object wrapper (RCW) should add a base amount of GC memory pressure (defaults to <see langword="true"/>).
+    /// </summary>
+    [FeatureSwitchDefinition(EnableBaseGCPressurePropertyName)]
+    public static bool EnableBaseGCPressure { get; } = GetConfigurationValue(EnableBaseGCPressurePropertyName, defaultValue: true);
 
     /// <summary>
     /// Gets a configuration value for a specified property.

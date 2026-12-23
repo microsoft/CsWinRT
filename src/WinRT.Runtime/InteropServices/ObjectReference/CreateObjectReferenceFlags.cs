@@ -50,5 +50,14 @@ internal enum CreateObjectReferenceFlags
     /// by callers. It may be set on any object reference, but it is only consumed to stop reusing cached activation factories
     /// (see <see cref="WindowsRuntimeObjectReference.GetActivationFactory(ref WindowsRuntimeObjectReference?, string, in Guid)"/>).
     /// </remarks>
-    IsDisconnected = 0x1 << 3
+    IsDisconnected = 0x1 << 3,
+
+    /// <summary>
+    /// The object reference is the primary one for a native object wrapper (ie. RCW), and it reports the base GC memory pressure for it.
+    /// </summary>
+    /// <remarks>
+    /// This flag should only be set for the object reference used to create an RCW, so that each RCW only adds memory pressure once. It must
+    /// not be copied to object references for additional interfaces on the same native object (eg. the ones from <c>QueryInterface</c> calls).
+    /// </remarks>
+    HasMemoryPressure = 0x1 << 4
 }

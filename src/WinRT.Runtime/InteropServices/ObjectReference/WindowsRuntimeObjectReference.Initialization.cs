@@ -212,7 +212,8 @@ public unsafe partial class WindowsRuntimeObjectReference
         // The following branches set up the object reference to correctly handle 'AddRef' and 'Release'
         // calls on our object, which requires different logic depending on whether we're aggregating.
         // All the information gathered will flow into the creation flags for our object reference instance.
-        CreateObjectReferenceFlags createObjectReferenceFlags = CreateObjectReferenceFlags.None;
+        // This is always the primary object reference for the RCW, so it also reports memory pressure for it.
+        CreateObjectReferenceFlags createObjectReferenceFlags = CreateObjectReferenceFlags.HasMemoryPressure;
 
         // Set up reference tracking and ownership before the 'ComWrappers' registration below
         if (isAggregation)
@@ -426,8 +427,11 @@ public unsafe partial class WindowsRuntimeObjectReference
 
         // 'ComWrappers' reports the primary RCW reference through 'AddRefFromTrackerSource' and
         // balances it when disconnecting. Reporting it here too would hide a native root
-        // from the tracker's actual-versus-expected reference count comparison.
-        const CreateObjectReferenceFlags flags = CreateObjectReferenceFlags.PreventReleaseFromTrackerSourceOnDispose;
+        // from the tracker's actual-versus-expected reference count comparison. This is also the
+        // primary object reference for the RCW, so it's the one reporting memory pressure for it.
+        const CreateObjectReferenceFlags flags =
+            CreateObjectReferenceFlags.PreventReleaseFromTrackerSourceOnDispose |
+            CreateObjectReferenceFlags.HasMemoryPressure;
 
         // Special case for free-threaded object references (see notes above)
         if (isFreeThreaded)
@@ -516,8 +520,10 @@ public unsafe partial class WindowsRuntimeObjectReference
             referenceTracker = null;
         }
 
-        // 'ComWrappers' owns the tracker-source notification for the primary RCW reference
-        const CreateObjectReferenceFlags flags = CreateObjectReferenceFlags.PreventReleaseFromTrackerSourceOnDispose;
+        // 'ComWrappers' owns the tracker-source notification for the primary RCW reference (see notes above)
+        const CreateObjectReferenceFlags flags =
+            CreateObjectReferenceFlags.PreventReleaseFromTrackerSourceOnDispose |
+            CreateObjectReferenceFlags.HasMemoryPressure;
 
         // Special case for free-threaded object references (see notes above)
         if (isFreeThreaded)
