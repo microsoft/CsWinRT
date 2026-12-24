@@ -666,7 +666,7 @@ function Invoke-ProjectionSmokeTest {
         $projectionSnapshot = Get-IntermediateAssemblySnapshot -Project $projectionProject -Name 'Projection'
         $authoringSnapshot = Get-IntermediateAssemblySnapshot -Project $authoringProject -Name 'Authoring'
         $packDirectory = Join-Path $smokeTestsRoot "obj\projection-pack-$([Guid]::NewGuid().ToString('N'))"
-        Invoke-Dotnet (@('pack', $projectionProject, '--no-build', '--no-restore', '--output', $packDirectory) + $commonBuildArgs)
+        Invoke-Dotnet (@('pack', $projectionProject, '--no-build', '--no-restore', '--output', $packDirectory, "-p:PackageVersion=$projectionPackageVersion") + $commonBuildArgs)
 
         if ((Get-IntermediateAssemblySnapshot -Project $projectionProject -Name 'Projection') -ne $projectionSnapshot -or
             (Get-IntermediateAssemblySnapshot -Project $authoringProject -Name 'Authoring') -ne $authoringSnapshot) {

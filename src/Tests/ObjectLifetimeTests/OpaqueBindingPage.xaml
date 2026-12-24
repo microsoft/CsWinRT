@@ -19,24 +19,24 @@
         </Grid.Tag>
 
         <!-- Opaque DP lookup is the test: do not replace these paths with x:Bind or generated providers. -->
-        <StackPanel x:SuppressXamlTrimWarnings="True">
+        <StackPanel>
             <Border
                 x:Name="IsOnScreenTarget"
                 x:FieldModifier="internal"
-                Tag="{Binding IsOnScreen, ElementName=ElementSourceObject, Mode=OneWay}" />
+                Tag="{Binding IsOnScreen, ElementName=ElementSourceObject, Mode=OneWay, x:SuppressXamlTrimWarnings=True}" />
             <Border
                 x:Name="VisibleAreaTarget"
                 x:FieldModifier="internal"
-                Tag="{Binding VisibleArea, ElementName=ElementSourceObject, Mode=OneWay}" />
+                Tag="{Binding VisibleArea, ElementName=ElementSourceObject, Mode=OneWay, x:SuppressXamlTrimWarnings=True}" />
             <Border
                 x:Name="VisibleHeightRatioTarget"
                 x:FieldModifier="internal"
-                Tag="{Binding VisibleArea.VisibleHeightRatio, ElementName=ElementSourceObject, Mode=OneWay}" />
+                Tag="{Binding VisibleArea.VisibleHeightRatio, ElementName=ElementSourceObject, Mode=OneWay, x:SuppressXamlTrimWarnings=True}" />
             <TextBlock
                 x:Name="OutputTarget"
                 x:FieldModifier="internal"
                 AutomationProperties.AutomationId="OpaqueBindingOutput"
-                Text="{Binding Output, Source={StaticResource OutputSource}, Mode=OneWay}" />
+                Text="{Binding Output, Source={StaticResource OutputSource}, Mode=OneWay, x:SuppressXamlTrimWarnings=True}" />
         </StackPanel>
     </Grid>
 </UserControl>
