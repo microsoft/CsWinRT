@@ -1,7 +1,7 @@
 @echo off
 if /i "%cswinrt_echo%" == "on" @echo on
 
-set CsWinRTBuildNetSDKVersion=10.0.402
+set CsWinRTBuildNetSDKVersion=10.0.405
 
 set this_dir=%~dp0
 

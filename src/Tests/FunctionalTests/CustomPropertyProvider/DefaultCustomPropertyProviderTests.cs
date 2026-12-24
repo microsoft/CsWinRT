@@ -6,7 +6,6 @@ using System.Collections.Generic;
 using System.Numerics;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
-using System.Runtime.Versioning;
 using Windows.Foundation;
 using WindowsRuntime.InteropServices;
 using WindowsRuntime.InteropServices.Marshalling;
@@ -20,8 +19,6 @@ using Windows.UI.Xaml;
 using Windows.UI.Xaml.Controls;
 using Windows.UI.Xaml.Data;
 #endif
-
-[assembly: SupportedOSPlatform("windows10.0.17763.0")]
 
 internal static unsafe partial class DefaultCustomPropertyProviderTests
 {

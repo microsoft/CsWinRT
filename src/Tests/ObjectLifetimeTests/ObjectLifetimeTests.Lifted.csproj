@@ -17,6 +17,8 @@
         <UseWinUI>true</UseWinUI>
         <DefineConstants>$(DefineConstants);DISABLE_XAML_GENERATED_MAIN</DefineConstants>
         <WindowsAppSDKSelfContained>true</WindowsAppSDKSelfContained>
+        <!-- The English test host does not need localized adapter satellite assemblies in its PRI. -->
+        <SatelliteResourceLanguages>en-US</SatelliteResourceLanguages>
         <UseRidGraph>true</UseRidGraph>
         <AppxIncludeWindowsMetadataReferenceFromProjectReferences>false</AppxIncludeWindowsMetadataReferenceFromProjectReferences>
 

@@ -239,8 +239,9 @@
         <!-- /ZH:SHA_256 Hash algorithm for file checksums in debug info -->
         <!-- /guard:cast /d2CastGuardFailureMode:fastfail Mitigates type confusion via unsafe static downcasts. BinSkim asks for this.
              Requires non-incremental LTCG (LinkTimeCodeGeneration=UseLinkTimeCodeGeneration). -->
+        <!-- /Brepro Enables deterministic compiler output. CheckCFlags asks for this. -->
         <AdditionalOptions>%(AdditionalOptions) /Qspectre /ZH:SHA_256</AdditionalOptions>
-        <AdditionalOptions Condition="'$(Configuration)'=='Release'">%(AdditionalOptions) /guard:cast /d2CastGuardFailureMode:fastfail</AdditionalOptions>
+        <AdditionalOptions Condition="'$(Configuration)'=='Release'">%(AdditionalOptions) /guard:cast /d2CastGuardFailureMode:fastfail /Brepro</AdditionalOptions>
     </ClCompile>
     <Link>
       <GenerateDebugInformation>DebugFull</GenerateDebugInformation>
