@@ -261,7 +261,7 @@ internal static unsafe class Program
 
             Run(pointers);
         }
-        while (collectionCount != GC.CollectionCount(2));
+        while (Monitor.IsAffectedByConcurrentCollections && collectionCount != GC.CollectionCount(2));
 
         Collect();
 

@@ -27,6 +27,11 @@ internal abstract class MemoryPressureMonitor
     }
 
     /// <summary>
+    /// Gets whether measurements are only reliable if there are no gen2 GCs while multiple threads are adding memory pressure.
+    /// </summary>
+    public abstract bool IsAffectedByConcurrentCollections { get; }
+
+    /// <summary>
     /// Resets the measured values.
     /// </summary>
     public abstract void Reset();
@@ -43,6 +48,9 @@ internal abstract class MemoryPressureMonitor
     {
         private readonly Listener _listener = new();
         private (long Added, long Removed) _baseline;
+
+        /// <inheritdoc/>
+        public override bool IsAffectedByConcurrentCollections => false;
 
         /// <inheritdoc/>
         public override void Reset()
@@ -135,6 +143,9 @@ internal abstract class MemoryPressureMonitor
     private sealed class NativeAotMonitor : MemoryPressureMonitor
     {
         private int _collectionCount;
+
+        /// <inheritdoc/>
+        public override bool IsAffectedByConcurrentCollections => true;
 
         /// <inheritdoc/>
         public override void Reset()
