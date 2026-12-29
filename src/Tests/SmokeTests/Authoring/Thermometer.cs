@@ -48,7 +48,7 @@ public sealed class Thermometer : IThermometer
 {
     private int _temperature;
 
-    public event TemperatureChangedHandler? TemperatureChanged;
+    public event TemperatureChangedHandler TemperatureChanged;
 
     public Thermometer()
     {

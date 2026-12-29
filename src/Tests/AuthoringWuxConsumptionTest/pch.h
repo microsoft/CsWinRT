@@ -1,10 +1,10 @@
 ﻿#pragma once
 
-// Undefine GetCurrentTime macro to prevent
-// conflict with Storyboard::GetCurrentTime
+#include <Windows.h>
+
+// Avoid the Windows macro colliding with Storyboard::GetCurrentTime
 #undef GetCurrentTime
 
-#include <Windows.h>
 #include <winrt/Windows.Foundation.h>
 #include <winrt/Windows.Foundation.Collections.h>
 

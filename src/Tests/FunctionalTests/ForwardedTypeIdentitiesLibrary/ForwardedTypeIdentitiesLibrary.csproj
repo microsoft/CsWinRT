@@ -2,6 +2,8 @@
   <PropertyGroup>
     <!-- Compile against the real older reference surface, not net10.0's System.Runtime definition. -->
     <TargetFramework>netstandard1.3</TargetFramework>
+    <!-- The old System.ObjectModel identity is the regression input, not a shipping target. -->
+    <CheckNotRecommendedTargetFramework>false</CheckNotRecommendedTargetFramework>
     <Nullable>enable</Nullable>
     <Platforms>x86;x64</Platforms>
     <RuntimeIdentifiers>win-x86;win-x64</RuntimeIdentifiers>

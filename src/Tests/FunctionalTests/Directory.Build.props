@@ -17,7 +17,6 @@
       Don't fail builds for well known warnings in functional tests that are expected:
 
       "CS0067: The event 'CustomCommand.CanExecuteChanged' is never used."
-      "CA1416: This call site is reachable on all platforms."
       "IL2087: <GuidPatcherImplementationDetails>.<SignatureCache>ABI.Windows.Foundation.AsyncActionProgressHandler<!0>..cctor():
           'type' argument does not satisfy 'DynamicallyAccessedMemberTypes.PublicFields' in call to
           'WinRT.GuidGenerator.GetSignature(Type)'. The generic parameter '!0' of
@@ -25,7 +24,9 @@
           matching annotations. The source value must declare at least the same requirements as those declared on the target
           location it is assigned to."
     -->
-    <WarningsNotAsErrors>$(WarningsNotAsErrors);CS0067;CA1416;IL2087</WarningsNotAsErrors>
+    <WarningsNotAsErrors>$(WarningsNotAsErrors);IL2087</WarningsNotAsErrors>
+    <!-- These fixtures expose events for native subscription without raising them in managed code. -->
+    <NoWarn>$(NoWarn);CS0067</NoWarn>
 
     <!-- Don't fail builds right now due to potentially unsafe casts in generated code -->
     <WarningsNotAsErrors>$(WarningsNotAsErrors);CsWinRT1034</WarningsNotAsErrors>

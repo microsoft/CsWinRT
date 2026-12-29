@@ -16,10 +16,12 @@ steps:
     continueOnError: True
     inputs:
       command: test
+      publishTestResults: false
       projects: 'src/Tests/UnitTest/UnitTest.csproj'
       arguments: >
         /p:platform=$(BuildPlatform);configuration=$(BuildConfiguration)
         --no-build
+        --report-trx --results-directory "$(Agent.TempDirectory)\CsWinRTTests"
       testRunTitle: Unit Tests
 
 # Run unpackaged UI tests on x64.
@@ -51,10 +53,12 @@ steps:
     condition: and(succeeded(), eq(variables['BuildPlatform'], 'x64'))
     inputs:
       command: test
+      publishTestResults: false
       projects: 'src/Tests/SourceGeneratorTest/SourceGeneratorTest.csproj'
       arguments: >
         /p:platform=$(BuildPlatform);configuration=$(BuildConfiguration)
         --no-build
+        --report-trx --results-directory "$(Agent.TempDirectory)\CsWinRTTests"
       testRunTitle: Source Generator Tests
 
 # Run WinMD Generator Tests. Gated to x64 only for the same reason as the source generator tests: these
@@ -65,10 +69,12 @@ steps:
     condition: and(succeeded(), eq(variables['BuildPlatform'], 'x64'))
     inputs:
       command: test
+      publishTestResults: false
       projects: 'src/Tests/WinMDGeneratorTest/WinMDGeneratorTest.csproj'
       arguments: >
         /p:platform=$(BuildPlatform);configuration=$(BuildConfiguration)
         --no-build
+        --report-trx --results-directory "$(Agent.TempDirectory)\CsWinRTTests"
       testRunTitle: WinMD Generator Tests
 
 # Run Projection Writer Tests. Gated to x64 only: these drive the projection writer through the
@@ -79,10 +85,12 @@ steps:
     condition: and(succeeded(), eq(variables['BuildPlatform'], 'x64'))
     inputs:
       command: test
+      publishTestResults: false
       projects: 'src/Tests/ProjectionWriterTest/ProjectionWriterTest.csproj'
       arguments: >
         /p:platform=$(BuildPlatform);configuration=$(BuildConfiguration)
         --no-build
+        --report-trx --results-directory "$(Agent.TempDirectory)\CsWinRTTests"
       testRunTitle: Projection Writer Tests
 
 # Run the same AOT regressions in the other Release jobs without repeating the full writer suite.
@@ -92,12 +100,14 @@ steps:
     condition: and(succeeded(), eq(variables['BuildConfiguration'], 'release'), ne(variables['BuildPlatform'], 'x64'))
     inputs:
       command: test
+      publishTestResults: false
       projects: 'src/Tests/ProjectionWriterTest/ProjectionWriterTest.csproj'
       arguments: >
         /p:platform=x64;configuration=$(BuildConfiguration)
         /p:VersionNumber=$(VersionNumber);VersionString=$(Build.BuildNumber);AssemblyVersionNumber=$(WinRT.Runtime.AssemblyVersion)
         --filter "TestCategory=NativeAOT"
         --minimum-expected-tests 3
+        --report-trx --results-directory "$(Agent.TempDirectory)\CsWinRTTests"
       testRunTitle: Projection Writer Native AOT Tests
 
 # Run Impl Generator Tests. Gated to x64 only for the same reason as the other generator tests: these
@@ -108,10 +118,12 @@ steps:
     condition: and(succeeded(), eq(variables['BuildPlatform'], 'x64'))
     inputs:
       command: test
+      publishTestResults: false
       projects: 'src/Tests/ImplGeneratorTest/ImplGeneratorTest.csproj'
       arguments: >
         /p:platform=$(BuildPlatform);configuration=$(BuildConfiguration)
         --no-build
+        --report-trx --results-directory "$(Agent.TempDirectory)\CsWinRTTests"
       testRunTitle: Impl Generator Tests
 
 # Run the interop generator end-to-end; like the other generator tests, one host architecture is sufficient.
@@ -120,11 +132,23 @@ steps:
     condition: and(succeeded(), eq(variables['BuildPlatform'], 'x64'))
     inputs:
       command: test
+      publishTestResults: false
       projects: 'src/Tests/InteropGeneratorTest/InteropGeneratorTest.csproj'
       arguments: >
         /p:platform=$(BuildPlatform);configuration=$(BuildConfiguration)
         --no-build
+        --report-trx --results-directory "$(Agent.TempDirectory)\CsWinRTTests"
       testRunTitle: Interop Generator Tests
+
+  # Publish explicitly rather than using the restricted results.publish logging command.
+  - task: PublishTestResults@2
+    displayName: Publish Managed Test Results
+    condition: and(succeededOrFailed(), or(ne(variables['BuildPlatform'], 'arm64'), eq(variables['BuildConfiguration'], 'release')))
+    inputs:
+      testResultsFormat: VSTest
+      testResultsFiles: '*.trx'
+      searchFolder: $(Agent.TempDirectory)\CsWinRTTests
+      testRunTitle: Managed Tests ($(BuildPlatform), $(BuildConfiguration))
 
 # Run Host Tests
   - task: CmdLine@2
