@@ -42,13 +42,23 @@ namespace ObjectLifetimeTests.Lifted
         /// will be used such as when the application is launched to open a specific file.
         /// </summary>
         /// <param name="args">Details about the launch request and process.</param>        
-        protected override void OnLaunched(Microsoft.UI.Xaml.LaunchActivatedEventArgs args)
+        protected override async void OnLaunched(Microsoft.UI.Xaml.LaunchActivatedEventArgs args)
         {
-            Microsoft.VisualStudio.TestPlatform.TestExecutor.UnitTestClient.CreateDefaultUI();
             m_window = new MainWindow();
             m_window.Activate();
 
-            Microsoft.VisualStudio.TestPlatform.TestExecutor.UnitTestClient.Run(Environment.CommandLine);
+            Environment.ExitCode = 1;
+            try
+            {
+                // AsyncQueue.Run blocks while dispatching UI work, so keep tests off the UI thread
+                Environment.ExitCode = await System.Threading.Tasks.Task.Run(() =>
+                    TestingPlatformEntryPoint.Main(Environment.GetCommandLineArgs()[1..]));
+            }
+            finally
+            {
+                m_window.Close();
+                Exit();
+            }
         }
 
         public MainWindow m_window { get; set; }

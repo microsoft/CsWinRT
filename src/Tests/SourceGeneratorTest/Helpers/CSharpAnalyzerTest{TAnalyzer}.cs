@@ -87,7 +87,7 @@ internal sealed class CSharpAnalyzerTest<TAnalyzer> : CSharpAnalyzerTest<TAnalyz
         string winrtRuntimeAssemblyLocation = typeof(ComWrappersSupport).Assembly.Location;
 
         // Given we use a different nuget feed, we pass nuget.config.
-        string nugetConfigFilePath = Path.Combine(Path.GetDirectoryName(winrtRuntimeAssemblyLocation), "nuget.config");
+        string nugetConfigFilePath = Path.Combine(Path.GetDirectoryName(typeof(CSharpAnalyzerTest<TAnalyzer>).Assembly.Location), "nuget.config");
 
         test.TestState.ReferenceAssemblies = ReferenceAssemblies.Net.Net80.WithNuGetConfigFilePath(nugetConfigFilePath);
         test.TestState.AdditionalReferences.Add(MetadataReference.CreateFromFile(winrtRuntimeAssemblyLocation));
@@ -141,7 +141,7 @@ internal sealed class CSharpAnalyzerTest<TAnalyzer> : CSharpAnalyzerTest<TAnalyz
         string winrtRuntimeAssemblyLocation = typeof(ComWrappersSupport).Assembly.Location;
 
         // Given we use a different nuget feed, we pass nuget.config.
-        string nugetConfigFilePath = Path.Combine(Path.GetDirectoryName(winrtRuntimeAssemblyLocation), "nuget.config");
+        string nugetConfigFilePath = Path.Combine(Path.GetDirectoryName(typeof(CSharpAnalyzerTest<TAnalyzer>).Assembly.Location), "nuget.config");
 
         test.TestState.ReferenceAssemblies = ReferenceAssemblies.Net.Net80.WithNuGetConfigFilePath(nugetConfigFilePath);
         test.TestState.AdditionalReferences.Add(MetadataReference.CreateFromFile(winrtRuntimeAssemblyLocation));

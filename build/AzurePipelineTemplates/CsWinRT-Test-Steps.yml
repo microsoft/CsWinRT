@@ -34,6 +34,36 @@ steps:
       arguments: --diag $(Build.ArtifactStagingDirectory)\unittestembedded\test.log --no-build --logger xunit;LogFilePath=EMBEDDEDUNITTEST-$(Build.BuildNumber).xml /nologo /m /p:platform=$(BuildPlatform);configuration=$(BuildConfiguration) -- RunConfiguration.TreatNoTestsAsError=true
       testRunTitle: Embedded Unit Tests
 
+# Run the already-built UI tests without MSIX deployment or a separate VSTest host
+  - task: PowerShell@2
+    displayName: Run Object Lifetime Tests
+    condition: and(succeeded(), eq(variables['BuildPlatform'], 'x64'))
+    inputs:
+      targetType: filePath
+      filePath: $(Build.SourcesDirectory)\build\scripts\Run-ObjectLifetimeInProcess.ps1
+      arguments: -LayoutDir "$(Build.SourcesDirectory)\src\Tests\ObjectLifetimeTests\bin\$(BuildPlatform)\$(BuildConfiguration)\net8.0-windows10.0.19041.0\win-$(BuildPlatform)" -OutputDir "$(StagingFolder)\ObjectLifetime"
+
+  - task: PublishTestResults@2
+    displayName: Publish Object Lifetime Results
+    condition: and(succeededOrFailed(), eq(variables['BuildPlatform'], 'x64'))
+    inputs:
+      testResultsFormat: VSTest
+      testResultsFiles: '*.trx'
+      searchFolder: $(StagingFolder)\ObjectLifetime
+      failTaskOnFailedTests: true
+      failTaskOnMissingResultsFile: true
+      testRunTitle: Object Lifetime Tests ($(BuildPlatform), $(BuildConfiguration))
+
+# The solution builds this architecture-independent test project as AnyCPU
+  - task: DotNetCoreCLI@2
+    displayName: Run Source Generator Unit Tests
+    condition: and(succeeded(), eq(variables['BuildPlatform'], 'x64'))
+    inputs:
+      command: test
+      projects: 'src/Tests/SourceGeneratorTest/SourceGeneratorTest.csproj'
+      arguments: --no-build --diag $(StagingFolder)\SourceGeneratorTest\test.log --logger trx;LogFilePath=SOURCEGENERATOR-$(Build.BuildNumber).trx /nologo /p:platform=AnyCPU;configuration=$(BuildConfiguration);CIBuildReason=CI -- RunConfiguration.TreatNoTestsAsError=true
+      testRunTitle: Source Generator Unit Tests
+
 # Run Host Tests
   - task: CmdLine@2
     displayName: Run Host Tests
