@@ -27,10 +27,17 @@ internal static unsafe class Program
 
     private static readonly Guid IID_IJsonValue = new("A3219ECB-F0B3-4DCD-BEEE-19D48CD3ED1E");
 
-    private static readonly MemoryPressureMonitor Monitor = MemoryPressureMonitor.Create();
+    private static readonly MemoryPressureMonitor Monitor = new();
 
     private static int Main()
     {
+        // There is no supported way to measure memory pressure with Native AOT. In that case, the only thing being
+        // tested is whether the calls adding and removing it are trimmed, which is verified when publishing.
+        if (!MemoryPressureMonitor.IsSupported)
+        {
+            return 100;
+        }
+
         // Static members only need an activation factory, which is not an RCW
         CheckPressure("Static method", static () => Language.IsWellFormed("en-US"), 0);
 
@@ -242,27 +249,9 @@ internal static unsafe class Program
 
         nint[] pointers = CreateNativeObjects();
 
-        int attempts = 0;
-        int collectionCount;
-
-        // The private counters in Native AOT are not updated atomically if multiple threads are adding memory pressure
-        // right after a gen2 GC, so just try again in the unlikely case where one happened while threads were running
-        do
-        {
-            if (++attempts > 5)
-            {
-                throw new InvalidOperationException("Concurrent creation: there was a gen2 GC during every attempt.");
-            }
-
-            Collect();
-            Monitor.Reset();
-
-            collectionCount = GC.CollectionCount(2);
-
-            Run(pointers);
-        }
-        while (Monitor.IsAffectedByConcurrentCollections && collectionCount != GC.CollectionCount(2));
-
+        Collect();
+        Monitor.Reset();
+        Run(pointers);
         Collect();
 
         (long added, long removed) = Monitor.Read();
