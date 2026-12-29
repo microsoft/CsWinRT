@@ -297,20 +297,31 @@ internal partial class InteropTypeDefinitionBuilder
             }
             else
             {
-                // Prefer the nearest projected base without changing the interfaces exposed by the CCW.
-                // Otherwise use the exposed interfaces, including for types that cannot be resolved.
-                if (!(userDefinedTypeDefinition is not null &&
+                TypeSignature runtimeClassNameType;
+
+                // If the type derives from a projected Windows Runtime class, report the name of the nearest one.
+                // This only affects the runtime class name, and not the set of interfaces exposed by the CCW.
+                if (userDefinedTypeDefinition is not null &&
                     WindowsRuntimeTypeAnalyzer.TryGetProjectedWindowsRuntimeBaseClass(
                         type: userDefinedType,
                         interopReferences: interopReferences,
-                        baseClass: out TypeSignature? runtimeClassNameType)) &&
-                    !WindowsRuntimeTypeAnalyzer.TryGetMostDerivedWindowsRuntimeInterfaceType(
-                        interfaceTypes: vtableTypes,
-                        interopReferences: interopReferences,
-                        interfaceType: out runtimeClassNameType))
+                        baseClass: out TypeSignature? baseClass))
                 {
-                    // We should always find at least one Windows Runtime interface, or the user-defined type wouldn't have
-                    // been added to the set of exposed types during discovery. However, let's validate that here too.
+                    runtimeClassNameType = baseClass;
+                }
+                else if (WindowsRuntimeTypeAnalyzer.TryGetMostDerivedWindowsRuntimeInterfaceType(
+                    interfaceTypes: vtableTypes,
+                    interopReferences: interopReferences,
+                    interfaceType: out TypeSignature? interfaceType))
+                {
+                    // There is no projected base class (or the type can't be resolved, so we can't inspect its base
+                    // types), so report the name of the most derived Windows Runtime interface exposed by the CCW.
+                    runtimeClassNameType = interfaceType;
+                }
+                else
+                {
+                    // We should always find either a projected base class or at least one Windows Runtime interface, or the
+                    // user-defined type wouldn't have been tracked during discovery. However, let's validate that here too.
                     throw WellKnownInteropExceptions.PrimaryWindowsRuntimeInterfaceNotFoundError(userDefinedType);
                 }
 

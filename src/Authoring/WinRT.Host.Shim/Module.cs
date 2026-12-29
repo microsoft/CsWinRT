@@ -99,7 +99,6 @@ public static class Shim
             }
         }
 
-        // ABI.<ModuleName>.ManagedExports.GetActivationFactory(ReadOnlySpan<char>) -> void*
         // The native host can probe a renamed file, so use its assembly identity rather than its deployed filename
         string moduleName = assembly.GetName().Name;
 
