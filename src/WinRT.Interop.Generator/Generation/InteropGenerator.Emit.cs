@@ -2562,6 +2562,9 @@ internal partial class InteropGenerator
 
         TypeSignatureEquatableSet emptyInterfaces = new(interopReferences.SignatureComparer);
 
+        // Managed types derived from projected WinRT classes may expose no projected interfaces, but still need
+        // the nearest projected base's runtime class name. Emit name-only proxies that reuse the opaque-object
+        // marshaller, preserving the existing interface table.
         foreach (TypeSignature type in inputs.EnumerateRuntimeClassNameOnlyTypes())
         {
             args.Token.ThrowIfCancellationRequested();

@@ -1314,6 +1314,11 @@ internal sealed class InteropReferences
     public TypeReference WindowsRuntimeComWrappersMarshallerAttribute => field ??= _windowsRuntimeModule.CreateTypeReference("WindowsRuntime.InteropServices"u8, "WindowsRuntimeComWrappersMarshallerAttribute"u8);
 
     /// <summary>
+    /// Gets the <see cref="AsmResolver.DotNet.TypeReference"/> for <c>ABI.System.ObjectComWrappersMarshallerAttribute</c>.
+    /// </summary>
+    public TypeReference ObjectComWrappersMarshallerAttribute => field ??= _windowsRuntimeModule.CreateTypeReference("ABI.System"u8, "ObjectComWrappersMarshallerAttribute"u8);
+
+    /// <summary>
     /// Gets the <see cref="AsmResolver.DotNet.TypeReference"/> for <c>WindowsRuntime.InteropServices.WindowsRuntimeObjectReference</c>.
     /// </summary>
     public TypeReference WindowsRuntimeObjectReference => field ??= _windowsRuntimeModule.CreateTypeReference("WindowsRuntime.InteropServices"u8, "WindowsRuntimeObjectReference"u8);
@@ -2520,9 +2525,7 @@ internal sealed class InteropReferences
     /// <summary>
     /// Gets the shared opaque-object marshaller constructor for proxies that only supply a runtime class name.
     /// </summary>
-    public MemberReference ObjectComWrappersMarshallerAttribute_ctor => field ??= _windowsRuntimeModule
-        .CreateTypeReference("ABI.System"u8, "ObjectComWrappersMarshallerAttribute"u8)
-        .CreateConstructorReference(_corLibTypeFactory);
+    public MemberReference ObjectComWrappersMarshallerAttribute_ctor => field ??= ObjectComWrappersMarshallerAttribute.CreateConstructorReference(_corLibTypeFactory);
 
     /// <summary>
     /// Gets the <see cref="MemberReference"/> for <c>WindowsRuntime.InteropServices.WindowsRuntimeComWrappersMarshallerAttribute.GetOrCreateComInterfaceForObject(object)</c>.
