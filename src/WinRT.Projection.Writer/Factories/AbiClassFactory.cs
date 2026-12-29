@@ -19,6 +19,17 @@ namespace WindowsRuntime.ProjectionWriter.Factories;
 internal static class AbiClassFactory
 {
     /// <summary>
+    /// Determines which runtime classes need a unique RCW when the cached wrapper has an incompatible type.
+    /// </summary>
+    /// <param name="typeName">The fully qualified runtime class name.</param>
+    /// <returns>Whether the marshaller must retry with a unique wrapper instead of casting the cached object.</returns>
+    private static bool UsesUniqueRcwFallback(string typeName)
+    {
+        // A data package and its view can share one COM identity during in-process drag-and-drop
+        return typeName is "Windows.ApplicationModel.DataTransfer.DataPackage" or "Windows.ApplicationModel.DataTransfer.DataPackageView";
+    }
+
+    /// <summary>
     /// Emits the full ABI surface for a projected runtime class: marshaller stub, ComWrappers callback, and authoring-metadata wrapper.
     /// </summary>
     public static void WriteAbiClass(IndentedTextWriter writer, ProjectionEmitContext context, TypeDefinition type)
@@ -223,6 +234,8 @@ internal static class AbiClassFactory
         string marshalingType = ConstructorFactory.GetMarshalingTypeName(type);
 
         bool isSealed = type.IsSealed;
+        bool usesUniqueRcwFallback = UsesUniqueRcwFallback(type.FullName);
+        string objectMarshaller = isSealed ? "WindowsRuntimeObjectMarshaller" : "WindowsRuntimeUnsealedObjectMarshaller";
 
         // For unsealed classes, the ConvertToUnmanaged path needs to know whether the default interface is exclusive-to
         TypeDefinition? defaultIfaceTd = defaultIface?.ResolveAsTypeDefinition(context.Cache);
@@ -263,6 +276,18 @@ internal static class AbiClassFactory
             }
         }
 
+        void WriteConvertToManagedBody(IndentedTextWriter writer)
+        {
+            if (usesUniqueRcwFallback)
+            {
+                writer.Write($"return {objectMarshaller}.ConvertToManaged<{fullProjected}, {nameStripped}ComWrappersCallback>(value);");
+            }
+            else
+            {
+                writer.Write($"return ({fullProjected}){objectMarshaller}.ConvertToManaged<{nameStripped}ComWrappersCallback>(value);");
+            }
+        }
+
         // Emit the '[UnsafeAccessor]' declaration for the default interface, if it's a generic instantiation
         void WriteUnsafeAccessor(IndentedTextWriter writer)
         {
@@ -285,7 +310,7 @@ internal static class AbiClassFactory
 
                 public static {{fullProjected}} ConvertToManaged(void* value)
                 {
-                    return ({{fullProjected}}){{(isSealed ? "WindowsRuntimeObjectMarshaller" : "WindowsRuntimeUnsealedObjectMarshaller")}}.ConvertToManaged<{{nameStripped}}ComWrappersCallback>(value);
+                    {{WriteConvertToManagedBody}}
                 }
             }
 

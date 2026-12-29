@@ -58,5 +58,10 @@
     <!-- Polyfills for the APIs and attributes that are missing on .NET Framework (eg. '[NotNullIfNotNull]') -->
     <PackageReference Include="PolySharp" PrivateAssets="all" />
   </ItemGroup>
+
+  <ItemGroup Condition="'$(TargetFramework)' == 'net472'">
+    <!-- Override MSBuild's older transitive dependency; the host supplies runtime assemblies. -->
+    <PackageReference Include="System.Text.Json" PrivateAssets="all" ExcludeAssets="Runtime" />
+  </ItemGroup>
 	
 </Project>

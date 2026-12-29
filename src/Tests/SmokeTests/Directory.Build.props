@@ -13,6 +13,8 @@
     <TargetFramework>net10.0-windows10.0.26100.1</TargetFramework>
     <TargetPlatformMinVersion>10.0.17763.0</TargetPlatformMinVersion>
     <WindowsSdkPackageVersion>10.0.26100.85-preview</WindowsSdkPackageVersion>
+    <!-- The .1 Windows TFM deliberately selects the CsWinRT 3.0 preview projection contract. -->
+    <NoWarn>$(NoWarn);NETSDK1229</NoWarn>
 
     <!--
       Opt into disabled runtime marshalling, matching what CsWinRT relies on for interop. An authored

@@ -402,4 +402,6 @@ steps:
         Contents: |
           *\WinRT.Sdk.Projection.dll
           *\WinRT.Sdk.Xaml.Projection.dll
+          *\WinRT.Sdk.Projection.pdb
+          *\WinRT.Sdk.Xaml.Projection.pdb
         TargetFolder: $(StagingFolder)\impl
