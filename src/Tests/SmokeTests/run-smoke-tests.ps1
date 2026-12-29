@@ -164,7 +164,7 @@ $privateAssetsConsumptionProject = [IO.Path]::Combine($smokeTestsRoot, 'PrivateA
 $componentUsingProjectionProject = [IO.Path]::Combine($smokeTestsRoot, 'ComponentUsingProjection', 'ComponentUsingProjection.csproj')
 
 # Version the 'Projection' smoke test is packed with, and that 'ComponentUsingProjection' consumes.
-$projectionPackageVersion = '1.0.0'
+$projectionPackageVersion = '1.0.0-smoke'
 
 # Resolve the package source to an absolute path (NuGet rejects relative '--source' values).
 $resolvedPackageSource = (Resolve-Path -Path $PackageSource).Path
@@ -666,7 +666,7 @@ function Invoke-ProjectionSmokeTest {
         $projectionSnapshot = Get-IntermediateAssemblySnapshot -Project $projectionProject -Name 'Projection'
         $authoringSnapshot = Get-IntermediateAssemblySnapshot -Project $authoringProject -Name 'Authoring'
         $packDirectory = Join-Path $smokeTestsRoot "obj\projection-pack-$([Guid]::NewGuid().ToString('N'))"
-        Invoke-Dotnet (@('pack', $projectionProject, '--no-build', '--no-restore', '--output', $packDirectory) + $commonBuildArgs)
+        Invoke-Dotnet (@('pack', $projectionProject, '--no-build', '--no-restore', '--output', $packDirectory, "-p:PackageVersion=$projectionPackageVersion") + $commonBuildArgs)
 
         if ((Get-IntermediateAssemblySnapshot -Project $projectionProject -Name 'Projection') -ne $projectionSnapshot -or
             (Get-IntermediateAssemblySnapshot -Project $authoringProject -Name 'Authoring') -ne $authoringSnapshot) {

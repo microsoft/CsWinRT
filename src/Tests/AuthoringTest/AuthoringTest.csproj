@@ -29,7 +29,9 @@
           matching annotations. The source value must declare at least the same requirements as those declared on the target
           location it is assigned to."		  
     -->
-    <WarningsNotAsErrors>$(WarningsNotAsErrors);CS0067;CS0282;IL2087</WarningsNotAsErrors>
+    <WarningsNotAsErrors>$(WarningsNotAsErrors);IL2087</WarningsNotAsErrors>
+    <!-- Unraised events and fields split across partial structs are intentional authoring fixtures. -->
+    <NoWarn>$(NoWarn);CS0067;CS0282</NoWarn>
 
     <!--
       Suppress 'CSWINRT2016' (public type missing '[ContractVersion]' when at least one other public
