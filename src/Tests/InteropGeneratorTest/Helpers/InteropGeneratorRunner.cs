@@ -122,6 +122,10 @@ internal sealed class InteropGeneratorRunner : IDisposable
         Action<ModuleDefinition>? sdkReferenceRewriter = null)
     {
         Root = Directory.CreateTempSubdirectory("InteropGeneratorTest_").FullName;
+
+        // Preserve repository restore sources when publishing projects outside the checkout
+        File.Copy(GetAssemblyMetadata("RepositoryNuGetConfigPath"), Path.Combine(Root, "nuget.config"));
+
         string referencesDirectory = Directory.CreateDirectory(Path.Combine(Root, "references")).FullName;
 
         referencePaths = Net100.ReferenceInfos.All.Select(reference =>
