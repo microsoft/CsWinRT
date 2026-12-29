@@ -190,11 +190,14 @@ public abstract unsafe class EventSource<T>
     {
         _nativeObjectReference.AddRefUnsafe();
 
-        void* thisPtr = _nativeObjectReference.GetThisPtrUnsafe();
-
-        _nativeObjectReference.ReleaseUnsafe();
-
-        return thisPtr;
+        try
+        {
+            return _nativeObjectReference.GetThisPtrUnsafe();
+        }
+        finally
+        {
+            _nativeObjectReference.ReleaseUnsafe();
+        }
     }
 
     /// <summary>

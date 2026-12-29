@@ -123,18 +123,28 @@ public readonly unsafe ref struct WindowsRuntimeObjectReferenceValue
     /// For the same reason, this method should not be used when the current instance is declared in
     /// a <see langword="using"/> block or statement (as that would call <see cref="Dispose"/>).
     /// </para>
+    /// <para>
+    /// This is also the case if this method throws an exception: the current instance will have been
+    /// released anyway, so callers must not call <see cref="Dispose"/> on it to try to clean it up.
+    /// </para>
     /// </remarks>
     public void* DetachThisPtrUnsafe()
     {
         if (_objectReference is not null)
         {
-            void* thisPtr = _objectReference.GetThisPtrUnsafe();
+            // Always release the managed reference, as callers will not dispose the current instance (see remarks)
+            try
+            {
+                void* thisPtr = _objectReference.GetThisPtrUnsafe();
 
-            _ = IUnknownVftbl.AddRefUnsafe(thisPtr);
+                _ = IUnknownVftbl.AddRefUnsafe(thisPtr);
 
-            _objectReference.ReleaseUnsafe();
-
-            return thisPtr;
+                return thisPtr;
+            }
+            finally
+            {
+                _objectReference.ReleaseUnsafe();
+            }
         }
 
         return _thisPtr;

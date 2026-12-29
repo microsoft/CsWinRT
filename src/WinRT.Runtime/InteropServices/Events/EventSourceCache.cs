@@ -77,11 +77,16 @@ internal sealed unsafe class EventSourceCache
         {
             objectReference.AddRefUnsafe();
 
-            // This pointer is just used as a dictionary key, we don't need to actually keep it alive.
-            // Because this call might be expensive (ie. require marshalling), do this outside the lock.
-            thisPtr = objectReference.GetThisPtrUnsafe();
-
-            objectReference.ReleaseUnsafe();
+            try
+            {
+                // This pointer is just used as a dictionary key, we don't need to actually keep it alive.
+                // Because this call might be expensive (ie. require marshalling), do this outside the lock.
+                thisPtr = objectReference.GetThisPtrUnsafe();
+            }
+            finally
+            {
+                objectReference.ReleaseUnsafe();
+            }
 
             // Reuse a live cache without acquiring another native weak reference
             CachesLock.EnterReadLock();
@@ -129,10 +134,17 @@ internal sealed unsafe class EventSourceCache
     {
         objectReference.AddRefUnsafe();
 
-        // The pointer is only used as a cache key, so it does not need to be kept alive
-        void* thisPtr = objectReference.GetThisPtrUnsafe();
+        void* thisPtr;
 
-        objectReference.ReleaseUnsafe();
+        try
+        {
+            // The pointer is only used as a cache key, so it does not need to be kept alive
+            thisPtr = objectReference.GetThisPtrUnsafe();
+        }
+        finally
+        {
+            objectReference.ReleaseUnsafe();
+        }
 
         return Caches.TryGetValue((nint)thisPtr, out EventSourceCache? cache) ? cache.GetState(index) : null;
     }

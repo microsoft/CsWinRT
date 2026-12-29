@@ -25,6 +25,7 @@ parameters:
     - GetIidInterceptors
     - GetIidInterceptorsFallback
     - ActivationFactoryReconnection
+    - ContextLookupFailure
 
 steps:
   - ${{ each functionalTest in parameters.FunctionalTests }}:

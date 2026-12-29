@@ -47,6 +47,7 @@
       "Tests\\FunctionalTests\\CCW\\CCW.csproj",
       "Tests\\FunctionalTests\\ClassActivation\\ClassActivation.csproj",
       "Tests\\FunctionalTests\\Collections\\Collections.csproj",
+      "Tests\\FunctionalTests\\ContextLookupFailure\\ContextLookupFailure.csproj",
       "Tests\\FunctionalTests\\CustomPropertyProvider\\CustomPropertyProvider.csproj",
       "Tests\\FunctionalTests\\CustomPropertyProviderLibrary\\CustomPropertyProviderLibrary.csproj",
       "Tests\\FunctionalTests\\DefaultCustomPropertyProviderDisabled\\DefaultCustomPropertyProviderDisabled.csproj",

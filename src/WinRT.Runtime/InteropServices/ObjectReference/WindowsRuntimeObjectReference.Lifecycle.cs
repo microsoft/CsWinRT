@@ -39,16 +39,23 @@ public unsafe partial class WindowsRuntimeObjectReference
     {
         AddRefUnsafe();
 
-        void* thisPtr = GetThisPtrUnsafe();
+        // Resolving the pointer can throw for context-aware objects (eg. if COM is not initialized
+        // on the current thread), in which case we still need to release the managed reference.
+        try
+        {
+            void* thisPtr = GetThisPtrUnsafe();
 
-        // We could use 'NativeAddRefUnsafe', but instead we inline the logic to avoid
-        // a repeated call to the virtual 'GetThisPtrUnsafe' method. We also don't need
-        // to add a reference from the tracker source here, so we just need this call.
-        _ = IUnknownVftbl.AddRefUnsafe(thisPtr);
+            // We could use 'NativeAddRefUnsafe', but instead we inline the logic to avoid
+            // a repeated call to the virtual 'GetThisPtrUnsafe' method. We also don't need
+            // to add a reference from the tracker source here, so we just need this call.
+            _ = IUnknownVftbl.AddRefUnsafe(thisPtr);
 
-        ReleaseUnsafe();
-
-        return thisPtr;
+            return thisPtr;
+        }
+        finally
+        {
+            ReleaseUnsafe();
+        }
     }
 
     /// <summary>
