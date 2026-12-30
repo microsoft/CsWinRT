@@ -17,6 +17,7 @@ var entries = new (string Name, uint Value, string Description)[]
     ("S_FALSE", 0x1, "Operation successful (false)."),
     ("E_ABORT", 0x80004004, "Operation aborted."),
     ("E_FAIL", 0x80004005, "Unspecified error."),
+    ("E_UNEXPECTED", 0x8000FFFF, "Unexpected failure."),
     ("E_NOINTERFACE", 0x80004002, "No such interface supported."),
     ("E_POINTER", 0x80004003, "Pointer that is not valid."),
     ("E_NOT_VALID_STATE", 0x8007139F, "The group or resource is not in the correct state to perform the requested operation."),

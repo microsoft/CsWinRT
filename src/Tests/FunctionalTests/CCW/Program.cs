@@ -92,6 +92,23 @@ unsafe
 
     Guid IID_IProperties1 = new("4BB22177-718B-57C4-8977-CDF2621C781A");
     Guid IID_IProperties2 = new("6090AE4B-83A1-5474-A8D9-AF9B8C8DBD09");
+
+    if (!CheckRuntimeClassName(ccwPtr, "TestComponentCSharp.WarningClass") ||
+        !CheckObjectRuntimeClassName(new ManagedWarningClass3(), "TestComponentCSharp.WarningClass") ||
+        !CcwExposesInterface(new ManagedWarningClass3(), IID_IProperties2) ||
+        !CheckObjectRuntimeClassName(new ManagedIndirectWarningClass(), "TestComponentCSharp.WarningClass") ||
+        !CheckObjectRuntimeClassName(new ManagedCustomEquals(), "TestComponentCSharp.UnSealedCustomEquals") ||
+        !CheckObjectRuntimeClassName(new ManagedUri(), "TestComponentCSharp.IProperties2"))
+    {
+        return 151;
+    }
+
+    object warningRcw = CreateUniqueRuntimeClassWrapper(new ManagedWarningClass3());
+    if (warningRcw.GetType() != typeof(WarningClass) || warningRcw is not IProperties2)
+    {
+        return 152;
+    }
+
     var managedInterfaceInheritance = new ManagedInterfaceInheritance();
     ccwPtr = WindowsRuntimeMarshal.ConvertToUnmanaged(managedInterfaceInheritance);
     Marshal.ThrowExceptionForHR(Marshal.QueryInterface((nint)ccwPtr, IID_IProperties1, out nint propertiesCCW));
@@ -434,10 +451,12 @@ foreach ((string name, Guid iid) in new (string, Guid)[]
 return 100;
 
 
-[DllImport("api-ms-win-core-winrt-string-l1-1-0.dll", CallingConvention = CallingConvention.StdCall)]
+[DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+[DllImport("api-ms-win-core-winrt-string-l1-1-0.dll", CallingConvention = CallingConvention.StdCall, ExactSpelling = true)]
 static extern unsafe char* WindowsGetStringRawBuffer(IntPtr hstring, uint* length);
 
-[DllImport("api-ms-win-core-winrt-string-l1-1-0.dll", CallingConvention = CallingConvention.StdCall)]
+[DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+[DllImport("api-ms-win-core-winrt-string-l1-1-0.dll", CallingConvention = CallingConvention.StdCall, ExactSpelling = true)]
 static extern int WindowsDeleteString(IntPtr hstring);
 
 /*
@@ -488,6 +507,23 @@ static unsafe bool CheckObjectRuntimeClassName(object value, string expected)
     try
     {
         return CheckRuntimeClassName(ccw, expected);
+    }
+    finally
+    {
+        WindowsRuntimeMarshal.Free(ccw);
+    }
+}
+
+static unsafe object CreateUniqueRuntimeClassWrapper(object value)
+{
+    [UnsafeAccessor(UnsafeAccessorKind.Constructor)]
+    [return: UnsafeAccessorType("WindowsRuntime.InteropServices.WindowsRuntimeComWrappers, WinRT.Runtime")]
+    static extern object CreateComWrappers();
+
+    void* ccw = WindowsRuntimeMarshal.ConvertToUnmanaged(value);
+    try
+    {
+        return ((ComWrappers)CreateComWrappers()).GetOrCreateObjectForComInstance((nint)ccw, CreateObjectFlags.UniqueInstance);
     }
     finally
     {
@@ -603,6 +639,30 @@ sealed partial class ManagedWarningClass : WarningClass, IUriHandler, IArtist
 // the child class has no WinRT interfaces.
 sealed partial class ManagedWarningClass2 : WarningClass
 {
+}
+
+sealed class ManagedWarningClass3 : WarningClass, IProperties2
+{
+    public int ReadWriteProperty { get; set; }
+}
+
+abstract class ManagedWarningClassIntermediate : WarningClass
+{
+}
+
+sealed class ManagedIndirectWarningClass : ManagedWarningClassIntermediate
+{
+}
+
+sealed class ManagedCustomEquals : UnSealedCustomEquals
+{
+}
+
+sealed class ManagedUri : Uri, IProperties2
+{
+    public ManagedUri() : base("https://example.test/") { }
+
+    public int ReadWriteProperty { get; set; }
 }
 
 sealed partial class ManagedInterfaceInheritance : IProperties2
