@@ -60,6 +60,8 @@ winrt::hstring Activate(const wchar_t* manifest, winrt::hresult expected_error =
 {
 	try
 	{
+		// Each manifest must resolve its own factory rather than reuse an earlier test's agile factory
+		winrt::clear_factory_cache();
 		ActivationContext context(manifest);
 		TClass object;
 		auto string = object.ToString();
@@ -89,6 +91,40 @@ TEST(HostTest, RuntimeNotFound)
 TEST(HostTest, ProbeByClass)
 {
 	EXPECT_TRUE(Activate<ProbeByClass>(L"ProbeByClass.manifest") == L"TestHost.ProbeByClass.dll");
+}
+
+TEST(HostTest, ProbeByClassWithMixedCaseGenericHost)
+{
+	EXPECT_TRUE(
+		Activate<ProbeByClass>(L"MixedCaseGenericHost.manifest") ==
+		L"TestHost.ProbeByClass.dll");
+}
+
+TEST(HostTest, ProbeByClassUsesServerSuffixFirstWhenFallingBackToClassName)
+{
+	Activate<ProbeByHost>(L"ClassFallbackServer.manifest", CLASS_E_CLASSNOTAVAILABLE);
+}
+
+// ClassId:				Host:									Target:
+// TestHost.ProbeByClass	Dotted.Directory\Unmatched.Host.dll		Dotted.Directory\TestHost.ProbeByClass.dll
+//
+// A renamed host must fall back to class-name probing without escaping a
+// dotted host directory.
+TEST(HostTest, ProbeByClassWithRenamedHostInDottedDirectory)
+{
+	EXPECT_TRUE(Activate<ProbeByClass>(L"DottedDirectory.manifest") == L"TestHost.ProbeByClass.dll");
+}
+
+TEST(HostTest, TargetNotFoundWithRenamedHostInDottedDirectory)
+{
+	Activate<ClassNotFound>(
+		L"DottedDirectoryTargetNotFound.manifest",
+		HRESULT_FROM_WIN32(ERROR_MOD_NOT_FOUND));
+}
+
+TEST(HostTest, ProbeByHostUsesServerSuffixFirstWithMultiDotHostName)
+{
+	Activate<ProbeByHost>(L"MultiDotRenamedHost.manifest", CLASS_E_CLASSNOTAVAILABLE);
 }
 
 // ClassId:				Host:				Target:
@@ -139,4 +175,3 @@ TEST(HostTest, RuntimeConflict)
 {
 	Activate<ClassNotFound>(L"RuntimeNotFound.manifest", CoreHostIncompatibleConfig);
 }
-

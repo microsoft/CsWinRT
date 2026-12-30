@@ -254,6 +254,7 @@ internal sealed partial class InteropGenerationFingerprint
         WriteTypes(writer, _state.IAsyncOperationWithProgress2Types);
         WriteTypeMappings(writer, _state.SzArrayAndVtableTypes);
         WriteTypeMappings(writer, _state.UserDefinedAndVtableTypes);
+        WriteTypes(writer, _state.RuntimeClassNameOnlyTypes);
     }
 
     /// <summary>

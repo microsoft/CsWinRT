@@ -197,6 +197,13 @@ internal sealed class InteropGeneratorEmitInputs
         return UserDefinedTypes.Types;
     }
 
+    /// <summary>Enumerates projected-base subclasses needing only runtime class name metadata.</summary>
+    /// <returns>The canonicalized subclasses.</returns>
+    public IEnumerable<TypeSignature> EnumerateRuntimeClassNameOnlyTypes()
+    {
+        return CanonicalizeTypes(_discoveryState.RuntimeClassNameOnlyTypes);
+    }
+
     /// <summary>Prepares the shared groups and their proxy associations without changing either emission order.</summary>
     /// <returns>The ordered groups and globally ordered proxy inputs.</returns>
     private UserDefinedTypeInputs CreateUserDefinedTypeInputs()

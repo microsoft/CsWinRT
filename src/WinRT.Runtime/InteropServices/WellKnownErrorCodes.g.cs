@@ -18,6 +18,9 @@ internal static class WellKnownErrorCodes
     /// <summary>Unspecified error.</summary>
     public const HRESULT E_FAIL = unchecked((int)0x80004005);
 
+    /// <summary>Unexpected failure.</summary>
+    public const HRESULT E_UNEXPECTED = unchecked((int)0x8000FFFF);
+
     /// <summary>No such interface supported.</summary>
     public const HRESULT E_NOINTERFACE = unchecked((int)0x80004002);
 

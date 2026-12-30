@@ -1,66 +1,53 @@
+// Copyright (c) Microsoft Corporation.
+// Licensed under the MIT License.
+
 using System;
-using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
+using System.IO;
 using System.Reflection;
-using System.Runtime.InteropServices;
-using System.Text;
 using Windows.Foundation;
-using WinRT;
+using WindowsRuntime.InteropServices;
 
-namespace WinRT.Host
+namespace ABI.TestHost.ProbeByClass
 {
-    internal partial class ActivationFactory : WinRT.Interop.IActivationFactory
+    public static unsafe class ManagedExports
     {
-        public ConstructorInfo Constructor { get; private set; }
+        private static readonly IActivationFactory Factory = new ActivationFactory();
 
-        public ActivationFactory(ConstructorInfo constructor) => Constructor = constructor;
-
-        public IntPtr ActivateInstance()
+        static ManagedExports()
         {
-            return MarshalInspectable<object>.FromManaged(Constructor.Invoke(null));
-        }
-    }
-}
-
-namespace WinRT
-{
-    public static class Module
-    {
-#if NET
-        [DynamicDependency(DynamicallyAccessedMemberTypes.PublicParameterlessConstructor, typeof(TestHost.ProbeByClass))]
-        [UnconditionalSuppressMessage("Trimming", "IL2057", Justification = "We're manually keeping the target type around.")]
-
-#endif
-        public static unsafe IntPtr GetActivationFactory(string runtimeClassId)
-        {
-            if (string.CompareOrdinal(runtimeClassId, "TestHost.ProbeByClass") == 0)
+            // These direct exports run without a merged component's type-map entry-assembly initializer
+            if (Assembly.GetEntryAssembly() is null)
             {
-                var type = Type.GetType(runtimeClassId);
-                if (type != null)
-                {
-                    var ctor = type.GetConstructor(Type.EmptyTypes);
-                    if (ctor != null)
-                    {
-                        var factory = new WinRT.Host.ActivationFactory(ctor);
-                        return MarshalInspectable<WinRT.Host.ActivationFactory>.FromManaged(factory);
-                    }
-                }
+                Assembly.SetEntryAssembly(typeof(ManagedExports).Assembly);
             }
-            return IntPtr.Zero;
         }
+
+        public static void* GetActivationFactory(ReadOnlySpan<char> classId)
+        {
+            if (!classId.SequenceEqual("TestHost.ProbeByClass"))
+            {
+                return null;
+            }
+
+            Guid iid = typeof(IActivationFactory).GUID;
+            return WindowsRuntimeMarshal.ConvertToUnmanaged(Factory, in iid);
+        }
+
+        private static void Main() { }
+    }
+
+    file sealed class ActivationFactory : IActivationFactory
+    {
+        public object ActivateInstance() => new global::TestHost.ProbeByClass();
     }
 }
 
 namespace TestHost
 {
-    public partial class ProbeByClass : IStringable
+    public sealed class ProbeByClass : IStringable
     {
-#if NET
-        [UnconditionalSuppressMessage("SingleFile", "IL3000", Justification = "We're not publishing this test as single file.")]
-#endif
-        public override string ToString()
-        {
-            return new System.IO.FileInfo(Assembly.GetExecutingAssembly().Location).Name;
-        }
+        [UnconditionalSuppressMessage("SingleFile", "IL3000", Justification = "The host test deploys this fixture as a loose assembly.")]
+        public override string ToString() => Path.GetFileName(typeof(ProbeByClass).Assembly.Location);
     }
 }

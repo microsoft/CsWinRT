@@ -109,6 +109,8 @@ internal sealed unsafe class WindowsRuntimePlatformModule
     /// <returns>The <c>HRESULT</c> for the operation.</returns>
     public HRESULT GetActivationFactoryUnsafe(string runtimeClassName, in Guid iid, out void* activationFactory)
     {
+        activationFactory = null;
+
         // Just delegate to the platform to handle manifest-based activation
         fixed (char* runtimeClassIdPtr = runtimeClassName)
         fixed (Guid* riid = &iid)
@@ -116,7 +118,9 @@ internal sealed unsafe class WindowsRuntimePlatformModule
         {
             HStringMarshaller.ConvertToUnmanagedUnsafe(runtimeClassIdPtr, runtimeClassName.Length, out HStringReference reference);
 
-            return WindowsRuntimeImports.RoGetActivationFactory(reference.HString, riid, activationFactoryPtr);
+            HRESULT hresult = WindowsRuntimeImports.RoGetActivationFactory(reference.HString, riid, activationFactoryPtr);
+
+            return hresult.Succeeded && *activationFactoryPtr is null ? WellKnownErrorCodes.E_UNEXPECTED : hresult;
         }
     }
 }

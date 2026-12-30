@@ -98,6 +98,9 @@ internal sealed class InteropGeneratorDiscoveryState(RuntimeContext runtimeConte
     /// <summary>Backing field for <see cref="UserDefinedAndVtableTypes"/>.</summary>
     private readonly ConcurrentDictionary<TypeSignature, TypeSignatureEquatableSet> _userDefinedTypes = new(signatureComparer);
 
+    /// <summary>Backing field for <see cref="RuntimeClassNameOnlyTypes"/>.</summary>
+    private readonly ConcurrentDictionary<TypeSignature, byte> _runtimeClassNameOnlyTypes = new(signatureComparer);
+
     /// <summary>Backing field for <see cref="SzArrayAndVtableTypes"/>.</summary>
     private readonly ConcurrentDictionary<SzArrayTypeSignature, TypeSignatureEquatableSet> _szArrayTypes = new(signatureComparer);
 
@@ -300,6 +303,11 @@ internal sealed class InteropGeneratorDiscoveryState(RuntimeContext runtimeConte
     /// Gets all user-defined types.
     /// </summary>
     public IReadOnlyCollection<TypeSignature> UserDefinedTypes => (IReadOnlyCollection<TypeSignature>)_userDefinedTypes.Keys;
+
+    /// <summary>
+    /// Gets the projected-base subclasses that retain opaque vtables and only need runtime class name metadata.
+    /// </summary>
+    public IReadOnlyCollection<TypeSignature> RuntimeClassNameOnlyTypes => (IReadOnlyCollection<TypeSignature>)_runtimeClassNameOnlyTypes.Keys;
 
     /// <summary>
     /// Gets all user-defined types and their vtable types.
@@ -643,6 +651,17 @@ internal sealed class InteropGeneratorDiscoveryState(RuntimeContext runtimeConte
         TypeSignatureEquatableSet cachedVtableTypes = _userDefinedVtableTypes.GetOrAdd(vtableTypes, vtableTypes);
 
         _ = _userDefinedTypes.TryAdd(userDefinedType, cachedVtableTypes);
+    }
+
+    /// <summary>
+    /// Tracks a projected-base subclass that needs a runtime class name but no generated vtables.
+    /// </summary>
+    /// <param name="type">The subclass to track.</param>
+    public void TrackRuntimeClassNameOnlyType(TypeSignature type)
+    {
+        ThrowIfReadOnly();
+
+        _ = _runtimeClassNameOnlyTypes.TryAdd(type, 0);
     }
 
     /// <summary>
