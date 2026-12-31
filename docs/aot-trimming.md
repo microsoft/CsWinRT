@@ -32,6 +32,7 @@ Feature switches are set as MSBuild properties in your project file:
 | `CsWinRTEnableDefaultCustomPropertyProviderSupport` | `true` for WinUI/UWP projects and CsWinRT components; otherwise `false` | Adds a default, type-only `ICustomPropertyProvider` to generated managed CCWs and the runtime's shared opaque-object CCW, without replacing explicit providers. |
 | `CsWinRTSuppressCustomPropertyNotSupportedException` | `false` | Returns null instead of reporting `NotSupportedException` when the default provider cannot supply a property or indexer. |
 | `CsWinRTEnableOpaqueRcwMarshalling` | `true` for WinUI/UWP projects; otherwise `false` | Allows projected runtime class instances (RCWs) that are not native-exposed to be marshalled to native code as opaque CCWs, instead of reporting `NotSupportedException`. |
+| `CsWinRTEnableBaseGCPressure` | `true` | Adds a small, fixed amount of GC memory pressure for each native object wrapper (RCW), as described in [object lifetime](memory-management.md#natively-implemented-windows-runtime-objects). The additional pressure for types annotated with `[GCPressure]` in their metadata is not affected. |
 
 ## Selecting dynamic casting for exclusive interfaces
 

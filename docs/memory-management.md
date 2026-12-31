@@ -21,7 +21,12 @@ This is the common case: a native WinRT object wrapped by an RCW. The native obj
 2. While the `WindowsRuntimeObjectReference` is alive, the native object is kept alive even if the projected C# wrapper is finalized. As long as there are still references to the native object, it stays alive.
 3. When the last `WindowsRuntimeObjectReference` to the object is disposed or finalized, C#/WinRT calls `Release`. If this was the last COM reference, the release also cleans up the native object.
 
-Because a `WindowsRuntimeObjectReference` keeps native memory alive that the GC cannot see, each instance adds a small amount of GC memory pressure when it is created, and removes it when it is disposed or finalized. This gives the GC a hint about the additional native memory held on its behalf, so it can schedule collections appropriately.
+Because an RCW keeps native memory alive that the GC cannot see, each one adds a small, fixed amount of GC memory pressure when it is created. This gives the GC a hint about the additional native memory held on its behalf, so it can schedule collections appropriately. The pressure is owned by the primary `WindowsRuntimeObjectReference` of the RCW, which removes it when it is disposed or finalized:
+
+- An RCW adds this pressure once, no matter how many of its interfaces are used. Object references for additional interfaces, which are created by `QueryInterface` calls on the same native object, do not add any. The same applies to types deriving from a projected type, and to projected delegates.
+- Object references that do not belong to an RCW do not add any pressure. This includes activation factories, agile and context-specific references, and weak references.
+
+Apps can turn this off by setting the `CsWinRTEnableBaseGCPressure` property to `false` (see [runtime feature switches](aot-trimming.md#runtime-feature-switches)). This only affects the base pressure. Some projected types are annotated with `[GCPressure]` in their metadata, to declare that their instances hold a significant amount of native memory. That additional pressure is separate, and it is always added.
 
 A `WindowsRuntimeObjectReference` is either free-threaded or context-aware, depending on the agility of the native object that it wraps. A `FreeThreadedObjectReference` wraps an agile object that can be accessed from any thread, whereas a `ContextAwareObjectReference` is tied to the COM context it was created in, and marshals its `Release` call back to that context. This distinction does not change the reference-counting rules described above; it only affects how and where the underlying `IUnknown` calls are made.
 
