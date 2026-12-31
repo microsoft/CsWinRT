@@ -399,7 +399,6 @@ steps:
       condition: and(succeeded(), eq(variables['BuildPlatform'], 'x86'), eq(variables['BuildConfiguration'], 'release'), eq(variables['_GenerateSdkProjection'], 'true'))
       inputs:
         SourceFolder: $(Build.SourcesDirectory)\src\WinRT.Sdk.Projection\bin\Release
-        # These DLLs embed their portable PDBs. Do not stage extracted sidecars: CheckCFlags cannot open the base SDK PDBs through DIA.
         Contents: |
           *\WinRT.Sdk.Projection.dll
           *\WinRT.Sdk.Xaml.Projection.dll
