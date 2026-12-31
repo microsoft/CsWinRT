@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFrameworks>$(FunctionalTestsBuildTFMs)</TargetFrameworks>
+    <Platforms>x86;x64</Platforms>
+    <RuntimeIdentifiers>win-x86;win-x64</RuntimeIdentifiers>
+    <PublishProfileFullPath>$(MSBuildProjectDirectory)\..\PublishProfiles\win-$(Platform).pubxml</PublishProfileFullPath>
+    <CsWinRTEnableBaseGCPressure>false</CsWinRTEnableBaseGCPressure>
+    <DefineConstants>$(DefineConstants);TEST_GC_PRESSURE_DISABLED</DefineConstants>
+    <EventSourceSupport>true</EventSourceSupport>
+    <IlcGenerateDgmlFile>true</IlcGenerateDgmlFile>
+  </PropertyGroup>
+
+  <!-- Same as in 'GCPressure' -->
+  <ItemGroup>
+    <IlcArg Include="--fulllog" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Include="..\GCPressure\*.cs" LinkBase="." />
+    <ProjectReference Include="..\..\..\WinRT.SourceGenerator\WinRT.SourceGenerator.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" SetPlatform="Platform=AnyCPU" />
+    <ProjectReference Include="..\..\..\Projections\Test\Test.csproj" />
+    <ProjectReference Include="..\..\..\Projections\Windows\Windows.csproj" />
+  </ItemGroup>
+
+  <Target Name="VerifyMemoryPressureTrimming" AfterTargets="CopyNativeBinary" Condition="'$(PublishAot)' == 'true'">
+    <Exec Command="pwsh -NoLogo -NoProfile -File &quot;$(MSBuildProjectDirectory)\..\GCPressure\verify-trimming.ps1&quot; -DgmlPath &quot;$(IntermediateOutputPath)native\$(AssemblyName).codegen.dgml.xml&quot;" />
+  </Target>
+
+</Project>

@@ -85,6 +85,7 @@ CsWinRT provides runtime feature switches that allow opt-in/opt-out of specific 
 | CsWinRTEnableXamlTypeMarshalling | \*true \| false | Enables type marshalling support for XAML scenarios. |
 | CsWinRTEnableMarshalingTypeMetadataSupport | \*true \| false | Enables using `MarshalingType` as part of marshalling optimizations. |
 | CsWinRTEnableMarshalingTypeValidation | true \| \*false | Validates the `MarshalingType` to determine whether the metadata matches the implementation. |
+| CsWinRTEnableBaseGCPressure | \*true \| false | Adds a small, fixed amount of GC memory pressure for each native object wrapper (RCW). Setting to **false** trims all related code. The additional pressure for types annotated with `[GCPressure]` in their metadata is not affected. |
 
 \*Default value
 

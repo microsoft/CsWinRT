@@ -25,6 +25,8 @@ parameters:
     - GetIidInterceptors
     - GetIidInterceptorsFallback
     - ActivationFactoryReconnection
+    - GCPressure
+    - GCPressureDisabled
 
 steps:
   - ${{ each functionalTest in parameters.FunctionalTests }}:

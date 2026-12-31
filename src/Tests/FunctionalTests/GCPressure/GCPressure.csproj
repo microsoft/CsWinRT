@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFrameworks>$(FunctionalTestsBuildTFMs)</TargetFrameworks>
+    <Platforms>x86;x64</Platforms>
+    <RuntimeIdentifiers>win-x86;win-x64</RuntimeIdentifiers>
+    <PublishProfileFullPath>$(MSBuildProjectDirectory)\..\PublishProfiles\win-$(Platform).pubxml</PublishProfileFullPath>
+    <!-- The test counts memory pressure events when running on CoreCLR -->
+    <EventSourceSupport>true</EventSourceSupport>
+    <IlcGenerateDgmlFile>true</IlcGenerateDgmlFile>
+  </PropertyGroup>
+
+  <!-- Include all dependencies in the graph, rather than just the first one found for each node, so we can get all callers -->
+  <ItemGroup>
+    <IlcArg Include="--fulllog" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\WinRT.SourceGenerator\WinRT.SourceGenerator.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" SetPlatform="Platform=AnyCPU" />
+    <ProjectReference Include="..\..\..\Projections\Test\Test.csproj" />
+    <ProjectReference Include="..\..\..\Projections\Windows\Windows.csproj" />
+  </ItemGroup>
+
+  <!-- Positive control for the same check in 'GCPressureDisabled', to validate that it can find the memory pressure calls -->
+  <Target Name="VerifyMemoryPressureTrimming" AfterTargets="CopyNativeBinary" Condition="'$(PublishAot)' == 'true'">
+    <Exec Command="pwsh -NoLogo -NoProfile -File &quot;$(MSBuildProjectDirectory)\verify-trimming.ps1&quot; -DgmlPath &quot;$(IntermediateOutputPath)native\$(AssemblyName).codegen.dgml.xml&quot; -ExpectMemoryPressure" />
+  </Target>
+
+</Project>

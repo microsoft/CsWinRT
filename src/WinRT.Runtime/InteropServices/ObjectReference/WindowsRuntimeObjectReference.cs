@@ -15,7 +15,7 @@ namespace WindowsRuntime.InteropServices;
 public abstract unsafe partial class WindowsRuntimeObjectReference : IDisposable
 {
     /// <summary>
-    /// The amount of GC pressure to add for every <see cref="WindowsRuntimeObjectReference"/> instance.
+    /// The amount of GC pressure to add for every <see cref="WindowsRuntimeObjectReference"/> instance with <see cref="CreateObjectReferenceFlags.HasMemoryPressure"/> set.
     /// </summary>
     private const long GCPressureBaseInBytes = 1000;
 
@@ -71,14 +71,16 @@ public abstract unsafe partial class WindowsRuntimeObjectReference : IDisposable
         _referenceTrackerPtr = referenceTrackerPtr;
         _flags = flags;
 
-        // We are holding onto a native object or one of its interfaces. This causes native memory to be held
-        // onto by this object as well, which the .NET GC is not aware of. To account for this, we manually
-        // add memory pressure, to give the GC a hint about this additional memory it can't see. In theory,
-        // all the interface QIs can be holding onto the same native object. Here we are taking the simplified
-        // approach of having each 'WindowsRuntimeObjectReference' represent some basic native memory pressure,
-        // rather than tracking all the 'WindowsRuntimeObjectReference' instances that are connected to the same
-        // native object, and only releasing the memory pressure once all of them have been finalized.
-        GC.AddMemoryPressure(GCPressureBaseInBytes);
+        // Creating an RCW causes native memory to be held onto by a managed object, which the .NET GC is not
+        // aware of. To account for this, we manually add memory pressure, to give the GC a hint about this
+        // additional memory it can't see. We only do this for the primary object reference of each RCW, as all
+        // the ones for additional interfaces are just holding onto the same native object. Object references
+        // that are not tied to an RCW (eg. activation factories) don't add any memory pressure either. The same
+        // instance is also responsible for removing the memory pressure (see 'NativeDisposeUnsafe').
+        if (WindowsRuntimeFeatureSwitches.EnableBaseGCPressure && HasMemoryPressure)
+        {
+            GC.AddMemoryPressure(GCPressureBaseInBytes);
+        }
     }
 
     /// <summary>
@@ -143,6 +145,15 @@ public abstract unsafe partial class WindowsRuntimeObjectReference : IDisposable
     {
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         get => _flags.HasFlag(CreateObjectReferenceFlags.PreventReleaseFromTrackerSourceOnDispose);
+    }
+
+    /// <summary>
+    /// Gets whether <see cref="CreateObjectReferenceFlags.HasMemoryPressure"/> is set for the current object reference.
+    /// </summary>
+    private bool HasMemoryPressure
+    {
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        get => _flags.HasFlag(CreateObjectReferenceFlags.HasMemoryPressure);
     }
 
     /// <summary>

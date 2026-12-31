@@ -60,6 +60,8 @@
       "Tests\\FunctionalTests\\ForwardedTypeIdentities\\ForwardedTypeIdentities.csproj",
       "Tests\\FunctionalTests\\ForwardedTypeIdentitiesLibrary\\ForwardedTypeIdentitiesLibrary.csproj",
       "Tests\\FunctionalTests\\ForwardedTypeIdentitiesNetStandard\\ForwardedTypeIdentitiesNetStandard.csproj",
+      "Tests\\FunctionalTests\\GCPressure\\GCPressure.csproj",
+      "Tests\\FunctionalTests\\GCPressureDisabled\\GCPressureDisabled.csproj",
       "Tests\\FunctionalTests\\ImplementWinMDTypes\\ImplementWinMDTypes.csproj",
       "Tests\\FunctionalTests\\JsonValueFunctionCalls\\JsonValueFunctionCalls.csproj",
       "Tests\\FunctionalTests\\NativeExposedType\\NativeExposedType.csproj",

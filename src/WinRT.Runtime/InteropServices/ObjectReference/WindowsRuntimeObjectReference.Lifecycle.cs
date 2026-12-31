@@ -307,6 +307,13 @@ public unsafe partial class WindowsRuntimeObjectReference
     /// </remarks>
     private void NativeDisposeUnsafe()
     {
+        // Remove the same memory pressure added in the constructor, if any (see notes there). This is done before releasing
+        // any native resources, so that the memory pressure is always balanced, even if one of the calls below was to throw.
+        if (WindowsRuntimeFeatureSwitches.EnableBaseGCPressure && HasMemoryPressure)
+        {
+            GC.RemoveMemoryPressure(GCPressureBaseInBytes);
+        }
+
         if (!PreventReleaseOnDispose)
         {
             // Perform the appropriate optimized release, depending on whether we have context
@@ -326,8 +333,6 @@ public unsafe partial class WindowsRuntimeObjectReference
         {
             NativeReleaseContextCallbackUnsafe();
         }
-
-        GC.RemoveMemoryPressure(GCPressureBaseInBytes);
     }
 
     /// <summary>
