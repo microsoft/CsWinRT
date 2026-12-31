@@ -140,6 +140,24 @@ steps:
         --report-trx --results-directory "$(Agent.TempDirectory)\CsWinRTTests"
       testRunTitle: Interop Generator Tests
 
+# Publish and run the generated IndexOf consumer once in the x64 Release job.
+  - task: DotNetCoreCLI@2
+    displayName: Run Interop Generator IndexOf Native AOT Test
+    condition: and(succeeded(), eq(variables['BuildPlatform'], 'x64'), eq(variables['BuildConfiguration'], 'release'))
+    env:
+      CSWINRT_TEST_LIST_INDEXOF_AOT: '1'
+    inputs:
+      command: test
+      publishTestResults: false
+      projects: 'src/Tests/InteropGeneratorTest/InteropGeneratorTest.csproj'
+      arguments: >
+        /p:platform=$(BuildPlatform);configuration=$(BuildConfiguration)
+        --no-build
+        --filter "FullyQualifiedName~InteropGeneratorTest.Test_ListIndexOf.GeneratedSearchCallbacks_WorkWithNativeAot"
+        --minimum-expected-tests 1
+        --report-trx --results-directory "$(Agent.TempDirectory)\CsWinRTTests"
+      testRunTitle: Interop Generator IndexOf Native AOT Test
+
   # Publish explicitly rather than using the restricted results.publish logging command.
   - task: PublishTestResults@2
     displayName: Publish Managed Test Results

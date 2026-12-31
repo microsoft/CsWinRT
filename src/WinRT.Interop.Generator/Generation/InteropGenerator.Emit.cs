@@ -806,7 +806,9 @@ internal partial class InteropGenerator
                     interopReferences: interopReferences,
                     emitState: emitState,
                     module: module,
-                    implType: out _);
+                    implType: out _,
+                    generateOptimizedArraySearchVtable: typeSignature.TypeArguments[0].IsTypeOfString() && inputs.RequiresOptimizedArraySearchVtables,
+                    generateOptimizedListSearchVtable: typeSignature.TypeArguments[0].IsTypeOfString() && inputs.RequiresOptimizedReadOnlyListSearchVtable);
 
                 InteropTypeDefinitionBuilder.IReadOnlyList1.IVectorViewMethods(
                     readOnlyListType: typeSignature,
@@ -947,7 +949,9 @@ internal partial class InteropGenerator
                     interopReferences: interopReferences,
                     emitState: emitState,
                     module: module,
-                    implType: out _);
+                    implType: out _,
+                    generateOptimizedArraySearchVtable: typeSignature.TypeArguments[0].IsTypeOfString() && inputs.RequiresOptimizedArraySearchVtables,
+                    generateOptimizedListSearchVtable: typeSignature.TypeArguments[0].IsTypeOfString() && inputs.RequiresOptimizedListSearchVtable);
 
                 InteropTypeDefinitionBuilder.IList1.IVectorMethods(
                     listType: typeSignature,
@@ -2488,7 +2492,7 @@ internal partial class InteropGenerator
 
         IReadOnlyList<UserDefinedVtableGroup> groups = inputs.GetUserDefinedVtableGroups();
 
-        // Share marshallers across types with the same explicitly implemented interfaces
+        // Share marshallers across types with the same interfaces and string collection vtable implementations
         foreach (UserDefinedVtableGroup group in groups)
         {
             args.Token.ThrowIfCancellationRequested();
@@ -2510,7 +2514,9 @@ internal partial class InteropGenerator
                     useWindowsUIXamlProjections: args.UseWindowsUIXamlProjections,
                     orderedVtableTypes: group.OrderedTypes.Types,
                     interfaceEntriesType: out TypeDefinition interfaceEntriesType,
-                    interfaceEntriesImplType: out TypeDefinition interfaceEntriesImplType);
+                    interfaceEntriesImplType: out TypeDefinition interfaceEntriesImplType,
+                    searchKind: group.SearchKind,
+                    readOnlySearchKind: group.ReadOnlySearchKind);
 
                 InteropTypeDefinitionBuilder.UserDefinedType.ComWrappersMarshallerAttribute(
                     userDefinedType: typeSignature,

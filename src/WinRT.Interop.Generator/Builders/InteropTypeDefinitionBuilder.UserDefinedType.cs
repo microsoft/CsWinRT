@@ -46,6 +46,8 @@ internal partial class InteropTypeDefinitionBuilder
         /// <param name="orderedVtableTypes">The prepared interface order for this shared set.</param>
         /// <param name="interfaceEntriesType">The resulting interface entries type.</param>
         /// <param name="interfaceEntriesImplType">The resulting implementation type.</param>
+        /// <param name="searchKind">The <c>IVector&lt;string&gt;</c> vtable implementation to use for the concrete receivers.</param>
+        /// <param name="readOnlySearchKind">The <c>IVectorView&lt;string&gt;</c> vtable implementation to use for the concrete receivers.</param>
         public static void InterfaceEntriesImpl(
             TypeSignature userDefinedType,
             TypeSignatureEquatableSet vtableTypes,
@@ -56,7 +58,9 @@ internal partial class InteropTypeDefinitionBuilder
             bool useWindowsUIXamlProjections,
             IReadOnlyList<TypeSignature> orderedVtableTypes,
             out TypeDefinition interfaceEntriesType,
-            out TypeDefinition interfaceEntriesImplType)
+            out TypeDefinition interfaceEntriesImplType,
+            StringListSearchKind searchKind,
+            StringListSearchKind readOnlySearchKind)
         {
             // Reuse the same list, to minimize allocations (since we always need to build the entries at runtime here)
             List<InteropInterfaceEntryInfo> entriesList = UserDefinedType.entriesList ??= [];
@@ -84,7 +88,9 @@ internal partial class InteropTypeDefinitionBuilder
                 interopReferences: interopReferences,
                 emitState: emitState,
                 useWindowsUIXamlProjections: useWindowsUIXamlProjections,
-                orderedVtableTypes: orderedVtableTypes));
+                orderedVtableTypes: orderedVtableTypes,
+                searchKind: searchKind,
+                readOnlySearchKind: readOnlySearchKind));
 
             // Add entries for authored struct types, if needed
             entriesList.AddRange(InteropInterfaceEntriesResolver.EnumerateComponentInterfaceEntries(

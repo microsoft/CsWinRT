@@ -1,6 +1,7 @@
 // Copyright (c) Microsoft Corporation.
 // Licensed under the MIT License.
 
+using System;
 using System.Runtime.InteropServices;
 using AsmResolver.DotNet;
 using AsmResolver.DotNet.Code.Cil;
@@ -404,6 +405,8 @@ internal partial class InteropTypeDefinitionBuilder
         /// <param name="emitState">The emit state for this invocation.</param>
         /// <param name="module">The interop module being built.</param>
         /// <param name="implType">The resulting implementation type.</param>
+        /// <param name="generateOptimizedArraySearchVtable">Whether to emit the optimized string-array search vtable.</param>
+        /// <param name="generateOptimizedListSearchVtable">Whether to emit the optimized list search vtable.</param>
         public static void ImplType(
             GenericInstanceTypeSignature readOnlyListType,
             TypeDefinition vftblType,
@@ -411,7 +414,9 @@ internal partial class InteropTypeDefinitionBuilder
             InteropReferences interopReferences,
             InteropGeneratorEmitState emitState,
             ModuleDefinition module,
-            out TypeDefinition implType)
+            out TypeDefinition implType,
+            bool generateOptimizedArraySearchVtable,
+            bool generateOptimizedListSearchVtable)
         {
             TypeSignature elementType = readOnlyListType.TypeArguments[0];
 
@@ -442,6 +447,12 @@ internal partial class InteropTypeDefinitionBuilder
                 interopReferences: interopReferences,
                 emitState: emitState);
 
+            Span<MethodDefinition> vtableMethods = [
+                getAtMethod,
+                sizeMethod,
+                indexOfMethod,
+                getManyMethod];
+
             Impl(
                 interfaceType: ComInterfaceType.InterfaceIsIInspectable,
                 ns: InteropUtf8NameFactory.TypeNamespace(readOnlyListType, interopReferences.RuntimeContext),
@@ -451,14 +462,22 @@ internal partial class InteropTypeDefinitionBuilder
                 interopReferences: interopReferences,
                 module: module,
                 implType: out implType,
-                vtableMethods: [
-                    getAtMethod,
-                    sizeMethod,
-                    indexOfMethod,
-                    getManyMethod]);
+                vtableMethods: vtableMethods);
 
             // Track the type (it may be needed by COM interface entries for user-defined types)
             emitState.TrackTypeDefinition(implType, readOnlyListType, "Impl");
+
+            StringListSearchImplTypes(
+                listType: readOnlyListType,
+                vftblType: vftblType,
+                interopDefinitions: interopDefinitions,
+                interopReferences: interopReferences,
+                emitState: emitState,
+                module: module,
+                vtableMethods: vtableMethods,
+                indexOfSlot: 2,
+                generateOptimizedArraySearchVtable: generateOptimizedArraySearchVtable,
+                generateOptimizedListSearchVtable: generateOptimizedListSearchVtable);
         }
 
         /// <summary>
